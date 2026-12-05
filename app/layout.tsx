@@ -14,6 +14,9 @@ import { THEME_BOOTSTRAP } from "@/lib/client/theme";
 
 const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 const bingVerification = process.env.BING_SITE_VERIFICATION?.trim();
+const GOOGLE_TAG_ID = "GTM-55JC42TL";
+const GOOGLE_TAG_INIT =
+  "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());";
 
 const interfaceFont = Manrope({ subsets: ["latin"], variable: "--font-interface", display: "swap" });
 const headingFont = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-heading", display: "swap" });
@@ -107,7 +110,14 @@ export default function RootLayout({
       className={`${interfaceFont.variable} ${headingFont.variable} ${indexFont.variable} ${literata.variable} ${lora.variable} ${inter.variable} ${roboto.variable} ${josefin.variable}`}
       suppressHydrationWarning
     >
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} /></head>
+      <head>
+        <script
+          async
+          src={`https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`}
+        />
+        <script dangerouslySetInnerHTML={{ __html: GOOGLE_TAG_INIT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+      </head>
       <body>
         <ThemeSync />
         {children}
