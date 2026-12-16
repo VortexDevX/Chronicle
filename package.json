@@ -26,7 +26,7 @@
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^1.14.0",
     "mongoose": "^8.24.10",
-    "next": "^16.4.6",
+    "next": "^16.5.1",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "zod": "^4.6.7",
