@@ -70,7 +70,7 @@ jobs:
 
       - name: Publish GitHub Release (tag push)
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             chronicle.apk
@@ -79,7 +79,7 @@ jobs:
 
       - name: Publish GitHub Release (manual dispatch)
         if: github.ref_type != 'tag'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.package.outputs.version }}
           files: |
