@@ -39,7 +39,9 @@ import { sendEmail } from "@/lib/email";
 import { EmailVerificationToken, User } from "@/lib/models";
 
 const sendEmailMock = sendEmail as unknown as ReturnType<typeof vi.fn>;
-const tokenUpdateManyMock = EmailVerificationToken.updateMany as unknown as ReturnType<typeof vi.fn>;
+const tokenUpdateManyMock = EmailVerificationToken.updateMany as unknown as ReturnType<
+  typeof vi.fn
+>;
 const tokenCreateMock = EmailVerificationToken.create as unknown as ReturnType<typeof vi.fn>;
 const tokenFindOneMock = EmailVerificationToken.findOne as unknown as ReturnType<typeof vi.fn>;
 const userFindByIdMock = User.findById as unknown as ReturnType<typeof vi.fn>;
@@ -104,9 +106,7 @@ describe("verify email API route", () => {
     );
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(
-      "https://chronicle.example/login?email=verified",
-    );
+    expect(res.headers.get("location")).toBe("https://chronicle.example/login?email=verified");
     expect(userFindOneAndUpdateMock).toHaveBeenCalledWith(
       {
         _id: "507f1f77bcf86cd799439011",

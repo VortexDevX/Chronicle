@@ -12,9 +12,19 @@ export async function POST(req: NextRequest) {
     const { userId, errorResponse } = await requireAuthUserId(req);
     if (!userId && errorResponse) return errorResponse;
 
-    const { sourceId, targetId, action } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { sourceId, targetId, action } = body as {
+      sourceId?: unknown;
+      targetId?: unknown;
+      action?: unknown;
+    };
 
-    if (!sourceId || !targetId || !mongoose.Types.ObjectId.isValid(sourceId) || !mongoose.Types.ObjectId.isValid(targetId)) {
+    if (
+      typeof sourceId !== "string" ||
+      typeof targetId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(sourceId) ||
+      !mongoose.Types.ObjectId.isValid(targetId)
+    ) {
       return jsonError("INVALID_IDS", "Valid source and target IDs are required", 400);
     }
 
@@ -22,7 +32,18 @@ export async function POST(req: NextRequest) {
     const tId = new mongoose.Types.ObjectId(targetId);
     const uId = new mongoose.Types.ObjectId(userId!);
 
+    if (sId.equals(tId)) {
+      return jsonError("INVALID_IDS", "Cannot link an entry to itself", 400);
+    }
+
     if (action === "link") {
+      const ownedCount = await MediaItem.countDocuments({
+        _id: { $in: [sId, tId] },
+        user_id: uId,
+      });
+      if (ownedCount !== 2) {
+        return jsonError("NOT_FOUND", "Media entry not found", 404);
+      }
       await MediaItem.updateOne({ _id: sId, user_id: uId }, { $addToSet: { linked_entries: tId } });
       await MediaItem.updateOne({ _id: tId, user_id: uId }, { $addToSet: { linked_entries: sId } });
     } else if (action === "unlink") {

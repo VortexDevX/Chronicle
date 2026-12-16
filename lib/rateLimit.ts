@@ -2,8 +2,8 @@
  * Rate limiter with provider abstraction.
  *
  * Providers:
- *  - MemoryProvider  — per-instance, works everywhere (dev/single-instance)
- *  - UpstashProvider — distributed via Upstash Redis (production)
+ *  - MemoryProvider  — per-instance with expiry pruning + bounded size
+ *  - UpstashProvider — distributed via atomic Upstash Redis Lua EVAL
  *
  * Auto-selects based on env vars. Falls back to memory if Upstash is not configured.
  */
@@ -34,18 +34,49 @@ interface RateLimiterProvider {
 
 type Bucket = { count: number; resetAt: number };
 
-class MemoryProvider implements RateLimiterProvider {
-  private buckets = new Map<string, Bucket>();
+const DEFAULT_MEMORY_PRUNE_THRESHOLD = 1_000;
+const DEFAULT_MEMORY_MAX_BUCKETS = 10_000;
 
-  async check(
-    key: string,
-    limit: number,
-    windowMs: number,
-  ): Promise<RateLimitResult> {
+export class MemoryProvider implements RateLimiterProvider {
+  private buckets = new Map<string, Bucket>();
+  private readonly pruneThreshold: number;
+  private readonly maxBuckets: number;
+
+  constructor(
+    pruneThreshold = DEFAULT_MEMORY_PRUNE_THRESHOLD,
+    maxBuckets = DEFAULT_MEMORY_MAX_BUCKETS,
+  ) {
+    this.pruneThreshold = pruneThreshold;
+    this.maxBuckets = maxBuckets;
+  }
+
+  get bucketCount(): number {
+    return this.buckets.size;
+  }
+
+  private pruneExpired(now: number): void {
+    for (const [k, bucket] of this.buckets.entries()) {
+      if (bucket.resetAt <= now) {
+        this.buckets.delete(k);
+      }
+    }
+  }
+
+  async check(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
     const now = Date.now();
+    if (this.buckets.size >= this.pruneThreshold) {
+      this.pruneExpired(now);
+    }
+
     const existing = this.buckets.get(key);
 
     if (!existing || existing.resetAt <= now) {
+      if (!existing && this.buckets.size >= this.maxBuckets) {
+        const oldestKey = this.buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.buckets.delete(oldestKey);
+        }
+      }
       this.buckets.set(key, { count: 1, resetAt: now + windowMs });
       return {
         allowed: true,
@@ -74,7 +105,22 @@ class MemoryProvider implements RateLimiterProvider {
 
 // ── Upstash Provider ───────────────────────────────────────────────
 
-class UpstashProvider implements RateLimiterProvider {
+const UPSTASH_TIMEOUT_MS = 3_000;
+
+export const UPSTASH_RATE_LIMIT_LUA_SCRIPT = `
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+end
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
+return {count, ttl}
+`.trim();
+
+export class UpstashProvider implements RateLimiterProvider {
   private url: string;
   private token: string;
 
@@ -84,18 +130,26 @@ class UpstashProvider implements RateLimiterProvider {
   }
 
   private async redis(command: string[]): Promise<unknown> {
-    const res = await fetch(`${this.url}`, {
-      method: "POST",
-      cache: "no-store",
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(command),
-    });
-    if (!res.ok) throw new Error(`Upstash error: ${res.status}`);
-    const json = await res.json();
-    return json.result;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), UPSTASH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(`${this.url}`, {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(command),
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`Upstash error: ${res.status}`);
+      const json = (await res.json()) as { result?: unknown };
+      return json.result;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async check(
@@ -106,29 +160,40 @@ class UpstashProvider implements RateLimiterProvider {
   ): Promise<RateLimitResult> {
     try {
       const redisKey = `rl:${key}`;
-      const windowSec = Math.ceil(windowMs / 1000);
+      const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
 
-      // INCR + EXPIRE pattern
-      const count = (await this.redis(["INCR", redisKey])) as number;
+      const raw = await this.redis([
+        "EVAL",
+        UPSTASH_RATE_LIMIT_LUA_SCRIPT,
+        "1",
+        redisKey,
+        String(windowSec),
+      ]);
 
-      if (count === 1) {
-        // First hit — set expiry
-        await this.redis(["EXPIRE", redisKey, String(windowSec)]);
+      if (!Array.isArray(raw) || raw.length < 2) {
+        throw new Error("Unexpected Upstash EVAL response");
       }
 
+      const count = Number(raw[0]);
+      const ttl = Number(raw[1]);
+      if (!Number.isFinite(count) || !Number.isFinite(ttl)) {
+        throw new Error("Non-numeric Upstash EVAL response");
+      }
+
+      const retryAfterSec = Math.max(1, ttl > 0 ? Math.ceil(ttl) : windowSec);
+
       if (count > limit) {
-        const ttl = ((await this.redis(["TTL", redisKey])) as number) || windowSec;
         return {
           allowed: false,
           remaining: 0,
-          retryAfterSec: Math.max(1, ttl),
+          retryAfterSec,
         };
       }
 
       return {
         allowed: true,
         remaining: Math.max(0, limit - count),
-        retryAfterSec: windowSec,
+        retryAfterSec,
       };
     } catch (err) {
       if (mode === "fail_closed") {
@@ -164,6 +229,10 @@ function getProvider(): RateLimiterProvider {
   return provider;
 }
 
+export function resetRateLimitProviderForTests(): void {
+  provider = null;
+}
+
 // ── Public API ─────────────────────────────────────────────────────
 
 export async function checkRateLimit(
@@ -182,13 +251,18 @@ export async function checkRateLimitStrict(
   return getProvider().check(key, limit, windowMs, "fail_closed");
 }
 
+function firstForwardedValue(headerValue: string | null): string | null {
+  if (!headerValue) return null;
+  const first = headerValue.split(",")[0]?.trim();
+  return first || null;
+}
+
 export function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  
   return (
-    req.headers.get("client-ip") ||
-    req.headers.get("x-real-ip") ||
+    firstForwardedValue(req.headers.get("x-vercel-forwarded-for")) ||
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    firstForwardedValue(req.headers.get("x-forwarded-for")) ||
     "unknown"
   );
 }

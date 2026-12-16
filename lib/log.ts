@@ -1,14 +1,7 @@
 type LogMeta = Record<string, string | number | boolean | undefined | null>;
 
 function sanitize(meta: LogMeta = {}): LogMeta {
-  const blocked = new Set([
-    "password",
-    "password_hash",
-    "token",
-    "authorization",
-    "jwt",
-    "secret",
-  ]);
+  const blocked = new Set(["password", "password_hash", "token", "authorization", "jwt", "secret"]);
   const out: LogMeta = {};
   Object.entries(meta).forEach(([k, v]) => {
     if (blocked.has(k.toLowerCase())) return;
@@ -25,7 +18,7 @@ export function logSecurityEvent(event: string, meta: LogMeta = {}) {
       event,
       ts: new Date().toISOString(),
       meta: sanitize(meta),
-    })
+    }),
   );
 }
 
@@ -37,7 +30,7 @@ export function logInfo(event: string, meta: LogMeta = {}) {
       event,
       ts: new Date().toISOString(),
       meta: sanitize(meta),
-    })
+    }),
   );
 }
 
@@ -51,7 +44,6 @@ export function logInternalError(event: string, err: unknown, meta: LogMeta = {}
       ts: new Date().toISOString(),
       error: errorMessage,
       meta: sanitize(meta),
-    })
+    }),
   );
 }
-

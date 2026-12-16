@@ -15,7 +15,9 @@ const GENERIC_RESPONSE = {
 };
 
 function normalizeEmail(value: unknown): string {
-  return String(value || "").trim().toLowerCase();
+  return String(value || "")
+    .trim()
+    .toLowerCase();
 }
 
 function isValidEmail(value: string): boolean {

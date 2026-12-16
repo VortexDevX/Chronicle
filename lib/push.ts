@@ -61,10 +61,7 @@ export function isAndroidPushConfigured(): boolean {
   return getFirebaseConfig() !== null;
 }
 
-async function getAccessToken(
-  config: FirebaseConfig,
-  signal?: AbortSignal,
-): Promise<string> {
+async function getAccessToken(config: FirebaseConfig, signal?: AbortSignal): Promise<string> {
   const nowMs = Date.now();
   if (cachedAccessToken && cachedAccessToken.expiresAt > nowMs + 60_000) {
     return cachedAccessToken.value;
@@ -127,15 +124,32 @@ async function getAccessToken(
 
 function firebaseFailure(status: number, body: string): string {
   try {
-    const error = (JSON.parse(body) as { error?: { status?: string; details?: { "@type"?: string; errorCode?: string }[] } }).error;
-    const code = error?.details?.find((detail) => detail["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError")?.errorCode || error?.status;
+    const error = (
+      JSON.parse(body) as {
+        error?: { status?: string; details?: { "@type"?: string; errorCode?: string }[] };
+      }
+    ).error;
+    const code =
+      error?.details?.find(
+        (detail) => detail["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+      )?.errorCode || error?.status;
     if (code && /^[A-Z_]{1,60}$/.test(code)) return code;
-  } catch { /* Do not log raw Firebase responses or registration identifiers. */ }
-  return status === 429 ? "QUOTA_EXCEEDED" : status === 401 || status === 403 ? "PERMISSION_DENIED" : status >= 500 ? "UNAVAILABLE" : "SEND_FAILED";
+  } catch {
+    /* Do not log raw Firebase responses or registration identifiers. */
+  }
+  return status === 429
+    ? "QUOTA_EXCEEDED"
+    : status === 401 || status === 403
+      ? "PERMISSION_DENIED"
+      : status >= 500
+        ? "UNAVAILABLE"
+        : "SEND_FAILED";
 }
 
 function requestFailure(error: unknown): string {
-  return error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name) ? "TIMEOUT" : "NETWORK_ERROR";
+  return error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)
+    ? "TIMEOUT"
+    : "NETWORK_ERROR";
 }
 
 export async function sendAndroidPush(
@@ -217,7 +231,13 @@ export async function sendAndroidPush(
       sent: results.filter((result) => result.sent).length,
       failed: results.filter((result) => !result.sent).length,
       invalidTokens,
-      ...(results.some((result) => result.code) ? { failureCodes: [...new Set(results.flatMap((result) => result.code ? [result.code] : []))] } : {}),
+      ...(results.some((result) => result.code)
+        ? {
+            failureCodes: [
+              ...new Set(results.flatMap((result) => (result.code ? [result.code] : []))),
+            ],
+          }
+        : {}),
     };
   } catch (err) {
     if (!signal?.aborted) {
@@ -228,7 +248,11 @@ export async function sendAndroidPush(
       sent: 0,
       failed: uniqueTokens.length,
       invalidTokens: [],
-      failureCodes: [err instanceof Error && ["TimeoutError", "AbortError", "TypeError"].includes(err.name) ? requestFailure(err) : "AUTHENTICATION_FAILED"],
+      failureCodes: [
+        err instanceof Error && ["TimeoutError", "AbortError", "TypeError"].includes(err.name)
+          ? requestFailure(err)
+          : "AUTHENTICATION_FAILED",
+      ],
     };
   }
 }

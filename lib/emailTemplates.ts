@@ -33,7 +33,9 @@ export function renderVerificationEmail(options: VerificationEmailOptions): {
   const safeUsername = escapeHtml(username);
   const primaryOrigin = appOrigin || getPrimaryAppOrigin("https://chroniclex.vercel.app");
   const logoUrl = getBrandLogoUrl(primaryOrigin);
-  const siteUrl = primaryOrigin.startsWith("http") ? primaryOrigin : "https://chroniclex.vercel.app";
+  const siteUrl = primaryOrigin.startsWith("http")
+    ? primaryOrigin
+    : "https://chroniclex.vercel.app";
   const currentYear = new Date().getFullYear();
 
   const subject = isWelcome

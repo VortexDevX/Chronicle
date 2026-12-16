@@ -3,7 +3,7 @@ import { renderVerificationEmail, escapeHtml, getBrandLogoUrl } from "./emailTem
 
 describe("emailTemplates", () => {
   it("escapes html special characters", () => {
-    expect(escapeHtml('<script>alert("xss")&\'test\'</script>')).toBe(
+    expect(escapeHtml("<script>alert(\"xss\")&'test'</script>")).toBe(
       "&lt;script&gt;alert(&quot;xss&quot;)&amp;&#039;test&#039;&lt;/script&gt;",
     );
   });
@@ -28,10 +28,14 @@ describe("emailTemplates", () => {
     expect(email.html).toContain("OtakuKing");
     expect(email.html).toContain("CHRONICLE");
     expect(email.html).toContain("https://chroniclex.vercel.app/icon.png");
-    expect(email.html).toContain("https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123");
+    expect(email.html).toContain(
+      "https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123",
+    );
     expect(email.html).toContain("Verify Email & Get Started");
     expect(email.html).toContain("Anime &bull; Manhwa &bull; Donghua &bull; Light Novels");
-    expect(email.text).toContain("https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123");
+    expect(email.text).toContain(
+      "https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123",
+    );
     expect(email.text).toContain("OtakuKing");
   });
 
@@ -48,9 +52,13 @@ describe("emailTemplates", () => {
     expect(email.html).toContain("NovelReader");
     expect(email.html).toContain("CHRONICLE");
     expect(email.html).toContain("https://chroniclex.vercel.app/icon.png");
-    expect(email.html).toContain("https://chroniclex.vercel.app/api/auth/verify-email?token=abc456");
+    expect(email.html).toContain(
+      "https://chroniclex.vercel.app/api/auth/verify-email?token=abc456",
+    );
     expect(email.html).toContain("Verify Email Address");
     expect(email.text).toContain("Verify your Chronicle email, NovelReader");
-    expect(email.text).toContain("https://chroniclex.vercel.app/api/auth/verify-email?token=abc456");
+    expect(email.text).toContain(
+      "https://chroniclex.vercel.app/api/auth/verify-email?token=abc456",
+    );
   });
 });

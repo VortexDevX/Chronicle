@@ -56,11 +56,16 @@ export async function POST(req: NextRequest) {
 
     await connectDB();
     const tokenHash = hashResetToken(token);
-    const reset = await PasswordResetToken.findOne({
-      token_hash: tokenHash,
-      used_at: null,
-      expires_at: { $gt: new Date() },
-    });
+    const now = new Date();
+    const reset = await PasswordResetToken.findOneAndUpdate(
+      {
+        token_hash: tokenHash,
+        used_at: null,
+        expires_at: { $gt: now },
+      },
+      { $set: { used_at: now } },
+      { new: true },
+    );
 
     if (!reset) {
       return jsonError("INVALID_TOKEN", "Reset link is invalid or expired", 400);
@@ -79,9 +84,6 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return jsonError("INVALID_TOKEN", "Reset link is invalid or expired", 400);
     }
-
-    reset.used_at = new Date();
-    await reset.save();
 
     return jsonOk({ success: true });
   } catch (err) {

@@ -28,11 +28,7 @@ const SCRAPER_RULES: ScraperRule[] = [
   },
   {
     hosts: ["manhuafast.com"],
-    selectors: [
-      ".wp-manga-chapter a",
-      ".listing-chapters_wrap li a",
-      'a[href*="/chapter-"]',
-    ],
+    selectors: [".wp-manga-chapter a", ".listing-chapters_wrap li a", 'a[href*="/chapter-"]'],
   },
 ];
 
@@ -101,20 +97,13 @@ export function extractChapterNumberFromText(text: string): number | null {
   return maxCandidate(candidates);
 }
 
-export function extractChapterNumberFromHref(
-  href: string,
-  baseUrl: string,
-): number | null {
+export function extractChapterNumberFromHref(href: string, baseUrl: string): number | null {
   try {
     const parsed = new URL(href, baseUrl);
     const path = decodeURIComponent(parsed.pathname).toLowerCase();
     const candidates = [
-      ...path.matchAll(
-        /(?:^|[/-])(?:chapter|chap|ch|episode|ep)[-/]?(\d+(?:\.\d+)?)(?=$|[/-])/gi,
-      ),
-      ...path.matchAll(
-        /(?:chapter|chap|ch|episode|ep)[-/](\d+(?:\.\d+)?)(?=$|[/-])/gi,
-      ),
+      ...path.matchAll(/(?:^|[/-])(?:chapter|chap|ch|episode|ep)[-/]?(\d+(?:\.\d+)?)(?=$|[/-])/gi),
+      ...path.matchAll(/(?:chapter|chap|ch|episode|ep)[-/](\d+(?:\.\d+)?)(?=$|[/-])/gi),
     ].map((match) => match[1]);
 
     return maxCandidate(candidates);
@@ -150,9 +139,7 @@ export function collectChapterNumbers(
         }
       }
 
-      const fromHref = href
-        ? extractChapterNumberFromHref(href, trackerUrl)
-        : null;
+      const fromHref = href ? extractChapterNumberFromHref(href, trackerUrl) : null;
       if (fromHref !== null) {
         numbers.push(fromHref);
         return;

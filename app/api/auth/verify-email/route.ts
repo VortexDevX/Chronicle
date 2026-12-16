@@ -6,10 +6,7 @@ import { requireAuthUserId, enforceRateLimit } from "@/lib/guards";
 import { getClientIp } from "@/lib/rateLimit";
 import { getPrimaryAppOrigin } from "@/lib/origin";
 import { logInternalError } from "@/lib/log";
-import {
-  createAndSendVerificationEmail,
-  hashVerificationToken,
-} from "@/lib/verification";
+import { createAndSendVerificationEmail, hashVerificationToken } from "@/lib/verification";
 
 function getVerifyOrigin(req: NextRequest): string {
   if (process.env.VERCEL_URL) {
@@ -45,9 +42,7 @@ export async function POST(req: NextRequest) {
     });
     if (!guard.allowed && guard.errorResponse) return guard.errorResponse;
 
-    const user = await User.findById(userId).select(
-      "_id username email email_verified_at",
-    );
+    const user = await User.findById(userId).select("_id username email email_verified_at");
     if (!user) return jsonError("UNAUTHORIZED", "User not found", 401);
     if (!user.email) {
       return jsonError("EMAIL_REQUIRED", "Add a recovery email first", 400);
@@ -65,11 +60,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!sent) {
-      return jsonError(
-        "VERIFY_EMAIL_INTERNAL_ERROR",
-        "Could not send verification email",
-        500,
-      );
+      return jsonError("VERIFY_EMAIL_INTERNAL_ERROR", "Could not send verification email", 500);
     }
 
     return jsonOk({ message: "Verification email sent" });
@@ -78,11 +69,7 @@ export async function POST(req: NextRequest) {
       route: "auth/verify-email",
       method: "POST",
     });
-    return jsonError(
-      "VERIFY_EMAIL_INTERNAL_ERROR",
-      "Could not send verification email",
-      500,
-    );
+    return jsonError("VERIFY_EMAIL_INTERNAL_ERROR", "Could not send verification email", 500);
   }
 }
 

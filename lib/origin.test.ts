@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  getAllowedCorsOrigin,
-  getAppOrigins,
-  getPrimaryAppOrigin,
-} from "@/lib/origin";
+import { getAllowedCorsOrigin, getAppOrigins, getPrimaryAppOrigin } from "@/lib/origin";
 
 const originalAppOrigin = process.env.APP_ORIGIN;
 const originalNodeEnv = process.env.NODE_ENV;
@@ -22,10 +18,7 @@ describe("origin helpers", () => {
   it("parses comma-separated origins", () => {
     process.env.APP_ORIGIN = "https://a.example.com, https://b.example.com/";
 
-    expect(getAppOrigins()).toEqual([
-      "https://a.example.com",
-      "https://b.example.com",
-    ]);
+    expect(getAppOrigins()).toEqual(["https://a.example.com", "https://b.example.com"]);
   });
 
   it("uses first configured origin for generated links", () => {

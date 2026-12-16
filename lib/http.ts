@@ -4,11 +4,7 @@ export function jsonOk(data: unknown, status = 200): NextResponse {
   return NextResponse.json({ ok: true, data }, { status });
 }
 
-export function jsonError(
-  code: string,
-  message: string,
-  status = 400,
-): NextResponse {
+export function jsonError(code: string, message: string, status = 400): NextResponse {
   return NextResponse.json(
     {
       ok: false,

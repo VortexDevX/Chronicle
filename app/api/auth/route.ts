@@ -1,14 +1,15 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { PushDevice, User } from "@/lib/models";
 import bcrypt from "bcryptjs";
 import { getClientIp } from "@/lib/rateLimit";
-import { enforceRateLimit, requireAuthUserId } from "@/lib/guards";
+import { enforceRateLimit, requireAuthUser } from "@/lib/guards";
 import { logInternalError } from "@/lib/log";
 import { jsonOk, jsonError } from "@/lib/http";
 import { getRequiredEnv } from "@/lib/config";
 import { getAuthTokenClaims, signAuthToken } from "@/lib/auth";
 import { createAndSendVerificationEmail } from "@/lib/verification";
+import { isDuplicateKeyError } from "@/lib/services/media/bulkImport";
 
 const MAX_USERNAME = 30;
 const MIN_USERNAME = 3;
@@ -18,11 +19,25 @@ const MAX_EMAIL = 254;
 const BCRYPT_ROUNDS = 12;
 
 function normalizeEmail(value: unknown): string {
-  return String(value || "").trim().toLowerCase();
+  return String(value || "")
+    .trim()
+    .toLowerCase();
 }
 
 function isValidEmail(value: string): boolean {
   return value.length <= MAX_EMAIL && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function ensureJwtSecret(): NextResponse | null {
+  try {
+    getRequiredEnv("JWT_SECRET");
+    return null;
+  } catch {
+    logInternalError("auth_handler_error", new Error("JWT_SECRET is missing"), {
+      route: "auth",
+    });
+    return jsonError("AUTH_INTERNAL_ERROR", "Server misconfiguration. Missing secret.", 500);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -60,10 +75,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "register") {
-      if (
-        normalizedUsername.length < MIN_USERNAME ||
-        normalizedUsername.length > MAX_USERNAME
-      ) {
+      if (normalizedUsername.length < MIN_USERNAME || normalizedUsername.length > MAX_USERNAME) {
         return jsonError(
           "INVALID_USERNAME",
           `Username must be between ${MIN_USERNAME} and ${MAX_USERNAME} characters`,
@@ -91,6 +103,9 @@ export async function POST(req: NextRequest) {
         return jsonError("INVALID_EMAIL", "Enter a valid email address", 400);
       }
 
+      const secretError = ensureJwtSecret();
+      if (secretError) return secretError;
+
       const existing = await User.findOne({ username: normalizedUsername });
       if (existing) {
         return jsonError("USERNAME_TAKEN", "Username taken", 409);
@@ -102,12 +117,30 @@ export async function POST(req: NextRequest) {
       }
 
       const password_hash = await bcrypt.hash(normalizedPassword, BCRYPT_ROUNDS);
-      const user = await User.create({
-        username: normalizedUsername,
-        email: normalizedEmail,
-        email_verified_at: null,
-        password_hash,
-      });
+      let user;
+      try {
+        user = await User.create({
+          username: normalizedUsername,
+          email: normalizedEmail,
+          email_verified_at: null,
+          password_hash,
+        });
+      } catch (err) {
+        if (isDuplicateKeyError(err)) {
+          const dupErr = err as {
+            keyPattern?: Record<string, unknown>;
+            keyValue?: Record<string, unknown>;
+          };
+          if (
+            (dupErr.keyPattern && "email" in dupErr.keyPattern) ||
+            (dupErr.keyValue && "email" in dupErr.keyValue)
+          ) {
+            return jsonError("EMAIL_TAKEN", "Email already registered", 409);
+          }
+          return jsonError("USERNAME_TAKEN", "Username taken", 409);
+        }
+        throw err;
+      }
 
       if (normalizedEmail) {
         await createAndSendVerificationEmail({
@@ -117,23 +150,6 @@ export async function POST(req: NextRequest) {
           originFallback: req.nextUrl.origin,
           isWelcome: true,
         });
-      }
-
-      try {
-        getRequiredEnv("JWT_SECRET");
-      } catch {
-        logInternalError(
-          "auth_handler_error",
-          new Error("JWT_SECRET is missing"),
-          {
-            route: "auth",
-          },
-        );
-        return jsonError(
-          "AUTH_INTERNAL_ERROR",
-          "Server misconfiguration. Missing secret.",
-          500,
-        );
       }
 
       const token = signAuthToken(String(user._id), user.auth_version || 0);
@@ -152,34 +168,17 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "login") {
+      const secretError = ensureJwtSecret();
+      if (secretError) return secretError;
+
       const user = await User.findOne({ username: normalizedUsername });
       if (!user) {
         return jsonError("INVALID_CREDENTIALS", "Invalid credentials", 401);
       }
 
-      const isMatch = await bcrypt.compare(
-        normalizedPassword,
-        user.password_hash,
-      );
+      const isMatch = await bcrypt.compare(normalizedPassword, user.password_hash);
       if (!isMatch) {
         return jsonError("INVALID_CREDENTIALS", "Invalid credentials", 401);
-      }
-
-      try {
-        getRequiredEnv("JWT_SECRET");
-      } catch {
-        logInternalError(
-          "auth_handler_error",
-          new Error("JWT_SECRET is missing"),
-          {
-            route: "auth",
-          },
-        );
-        return jsonError(
-          "AUTH_INTERNAL_ERROR",
-          "Server misconfiguration. Missing secret.",
-          500,
-        );
       }
 
       const token = signAuthToken(String(user._id), user.auth_version || 0);
@@ -199,9 +198,7 @@ export async function POST(req: NextRequest) {
 
     if (action === "logout") {
       const claims = getAuthTokenClaims(req);
-      const installationId = req.cookies
-        .get("chronicle_android_installation")
-        ?.value?.trim();
+      const installationId = req.cookies.get("chronicle_android_installation")?.value?.trim();
       if (claims && installationId) {
         try {
           await PushDevice.deleteOne({
@@ -236,20 +233,29 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const { userId, errorResponse } = await requireAuthUserId(req);
+    const { userId, user, errorResponse } = await requireAuthUser<{
+      username?: string;
+      email?: string | null;
+      avatar_object_key?: string | null;
+      auth_version?: number;
+    }>(req, "username email avatar_object_key auth_version");
     if (!userId && errorResponse) {
       return errorResponse;
     }
 
-    await connectDB();
-    const user = await User.findById(userId);
     if (!user) {
       return jsonError("UNAUTHORIZED", "User not found", 401);
     }
 
+    const avatarKey = user.avatar_object_key;
+    const avatarVersion = avatarKey ? avatarKey.split("/").pop() : "";
+
     return jsonOk({
       username: user.username,
       email: user.email || null,
+      avatar_url: avatarVersion
+        ? `/api/profile/avatar?v=${encodeURIComponent(avatarVersion)}`
+        : null,
       loggedIn: true,
       userId: user._id,
     });

@@ -9,13 +9,17 @@ describe("fetchWithTimeout", () => {
 
   it("aborts a stalled upstream request at the configured deadline", async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn((_input, init?: RequestInit) =>
-      new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => {
-          reject(new DOMException("Aborted", "AbortError"));
-        });
-      }),
-    ));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_input, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              reject(new DOMException("Aborted", "AbortError"));
+            });
+          }),
+      ),
+    );
 
     const pending = fetchWithTimeout("https://example.com/image", {}, 25);
     const rejection = expect(pending).rejects.toMatchObject({ name: "AbortError" });
@@ -33,11 +37,7 @@ describe("fetchWithTimeout", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      fetchWithTimeout(
-        "https://example.com/image",
-        { signal: controller.signal },
-        100,
-      ),
+      fetchWithTimeout("https://example.com/image", { signal: controller.signal }, 100),
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(fetchMock).toHaveBeenCalledOnce();
   });

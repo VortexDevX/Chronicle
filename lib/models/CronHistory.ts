@@ -27,7 +27,7 @@ const cronHistoryErrorSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
     message: { type: String, required: true },
-    media_type: { type: String, enum: ["Manhwa"] },
+    media_type: { type: String, enum: ["Manhwa", "Donghua"] },
   },
   { _id: false },
 );
@@ -44,8 +44,7 @@ const cronHistorySchema = new mongoose.Schema(
     expires_at: {
       type: Date,
       required: true,
-      default: () =>
-        new Date(Date.now() + CRON_HISTORY_RETENTION_SECONDS * 1000),
+      default: () => new Date(Date.now() + CRON_HISTORY_RETENTION_SECONDS * 1000),
     },
     status: { type: String, enum: ["success", "partial"], required: true },
     selected: { type: Number, required: true, min: 0 },

@@ -11,10 +11,7 @@ const TELEGRAM_REQUEST_TIMEOUT_MS = 5_000;
 
 /** Escape HTML entities for Telegram HTML parse mode. */
 export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /**
@@ -36,9 +33,7 @@ export async function sendTelegramToChat(
 
   // Telegram messages have a 4096 character limit
   const truncated =
-    message.length > 4000
-      ? message.slice(0, 3980) + "\n\n<i>… truncated</i>"
-      : message;
+    message.length > 4000 ? message.slice(0, 3980) + "\n\n<i>… truncated</i>" : message;
 
   try {
     const res = await fetchWithTimeout(
@@ -80,10 +75,7 @@ export async function sendTelegramToChat(
  * Send a Telegram message using the global TELEGRAM_CHAT_ID env var.
  * Fallback for when no per-user chat ID is available.
  */
-export async function sendTelegram(
-  message: string,
-  signal?: AbortSignal,
-): Promise<boolean> {
+export async function sendTelegram(message: string, signal?: AbortSignal): Promise<boolean> {
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!chatId) {
     logInfo("telegram_notification_skipped", { reason: "missing_chat_id" });
