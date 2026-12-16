@@ -49,7 +49,10 @@ export function LandingHeroActions({ isAuthenticated }: { isAuthenticated: boole
 export function LandingFinalAction({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
     <div className={styles.actions}>
-      <Link className="marketing-button" href={isAuthenticated ? "/library" : "/login?mode=register"}>
+      <Link
+        className="marketing-button"
+        href={isAuthenticated ? "/library" : "/login?mode=register"}
+      >
         {isAuthenticated ? "Open your library" : "Create your library"}
         <ArrowRight size={18} aria-hidden="true" />
       </Link>
@@ -71,11 +74,7 @@ export function MarketingHeader({ isAuthenticated }: { isAuthenticated: boolean 
         <nav className="marketing-nav" aria-label="Public navigation">
           <Link href="/#features">Features</Link>
           <Link href="/#trackers">Formats</Link>
-          <a
-            href="/downloads/chronicle.apk"
-            download="chronicle.apk"
-            title="Download Android APK"
-          >
+          <a href="/downloads/chronicle.apk" download="chronicle.apk" title="Download Android APK">
             Download App
           </a>
         </nav>
@@ -104,4 +103,3 @@ export function MarketingFooter() {
     </footer>
   );
 }
-

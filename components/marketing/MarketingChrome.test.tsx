@@ -1,10 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-  LandingFinalAction,
-  LandingHeroActions,
-  MarketingHeaderActions,
-} from "./MarketingChrome";
+import { LandingFinalAction, LandingHeroActions, MarketingHeaderActions } from "./MarketingChrome";
 
 describe("landing page session actions", () => {
   it("shows sign-in and registration actions to guests", () => {

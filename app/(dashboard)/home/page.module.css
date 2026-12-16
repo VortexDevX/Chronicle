@@ -40,10 +40,9 @@
 .welcome p { max-width: 330px; margin: 20px 0 25px; color: var(--text-secondary); font-size: 13px; line-height: 1.75; }
 .welcome :global(.btn-primary) { min-height: 44px; font-size: 11px; white-space: normal; }
 .welcomeArt { min-width: 0; display: grid; place-items: center; }
-.welcomeArt :global(.character-art) { width: 190px; max-width: 100%; margin: 0; }
+.welcomeArt :global(.editorial-art) { width: 190px; max-width: 100%; margin: 0; }
 .welcomeArt > div { min-width: 0; max-width: 100%; }
-.welcomeArt :global(.character-art-window) { width: min(180px, 100%); height: 220px; }
-.welcomeArt :global(figcaption) { text-align: center; }
+.welcomeArt :global(.editorial-art-window) { width: min(180px, 100%); height: 220px; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .heading h2 { font: 700 27px/1.1 var(--font-display); margin-top: 6px; letter-spacing: -.01em; }
 .heading > a { display: grid; place-items: center; min-width: 36px; min-height: 36px; border: 1px solid var(--border); border-radius: 50%; color: var(--accent); }
@@ -136,7 +135,7 @@
   .welcomeBody { grid-template-columns: 1fr; padding-block: 26px; }
   .welcome h2 { font-size: 43px; }
   .welcomeArt { margin-top: 18px; }
-  .welcomeArt :global(.character-art-window) { height: 160px; }
+  .welcomeArt :global(.editorial-art-window) { height: 160px; }
   .mainColumn { gap: 26px; }
   .weekChart li > div { height: 55px; }
 }

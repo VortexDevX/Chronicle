@@ -47,25 +47,36 @@ const features = [
   {
     icon: Bookmark,
     title: "Pick up where you left off",
-    description: "Log episodes and chapters down to the decimal, so you know exactly where to resume.",
+    description:
+      "Log episodes and chapters down to the decimal, so you know exactly where to resume.",
   },
   {
     icon: Layers3,
     title: "Give favorites their own shelves",
-    description: "Make collections for future reads and comfort rewatches. Keep notes and ratings beside each title.",
+    description:
+      "Make collections for future reads and comfort rewatches. Keep notes and ratings beside each title.",
   },
   {
     icon: BellRing,
     title: "See what’s been released",
-    description: "Link supported manhwa and donghua trackers to see new chapters and episodes. Catch up when you choose.",
+    description:
+      "Link supported manhwa and donghua trackers to see new chapters and episodes. Catch up when you choose.",
   },
 ];
 
 const mediaFormats = [
   { id: "anime", name: "Anime", summary: "Episodes, watch links, ratings, and notes." },
   { id: "manhwa", name: "Manhwa", summary: "Chapters, reading links, covers, and update checks." },
-  { id: "donghua", name: "Donghua", summary: "Episode progress and release checks for supported trackers." },
-  { id: "novels", name: "Light novels", summary: "Chapter progress, reading notes, and a built-in reader for hosted novels." },
+  {
+    id: "donghua",
+    name: "Donghua",
+    summary: "Episode progress and release checks for supported trackers.",
+  },
+  {
+    id: "novels",
+    name: "Light novels",
+    summary: "Chapter progress, reading notes, and a built-in reader for hosted novels.",
+  },
 ];
 
 const structuredData = [
@@ -106,9 +117,7 @@ const structuredData = [
 
 export default async function LandingPage() {
   const cookieStore = await cookies();
-  const isAuthenticated = Boolean(
-    verifyAuthToken(cookieStore.get("auth_token")?.value),
-  );
+  const isAuthenticated = Boolean(verifyAuthToken(cookieStore.get("auth_token")?.value));
 
   return (
     <div className={`${styles.landing} marketing-site`}>
@@ -118,28 +127,59 @@ export default async function LandingPage() {
         <section className={styles.hero}>
           <div className={`${styles.heroGrid} marketing-container`}>
             <div className={styles.heroCopy} data-motion-reveal>
-              <span className={styles.kicker}><span aria-hidden="true">✦</span> ANIME & READING TRACKER</span>
-              <h1>Your worlds.<br /><em>Your pace.</em></h1>
-              <p>Track every episode and chapter. Keep your library, shelves, and new releases in one place.</p>
+              <span className={styles.kicker}>
+                <span aria-hidden="true">✦</span> ANIME & READING TRACKER
+              </span>
+              <h1>
+                Your worlds.
+                <br />
+                <em>Your pace.</em>
+              </h1>
+              <p>
+                Track every episode and chapter. Keep your library, shelves, and new releases in one
+                place.
+              </p>
               <LandingHeroActions isAuthenticated={isAuthenticated} />
-              <p className={styles.promise}><Check size={15} aria-hidden="true" /> Your library is private by default.</p>
+              <p className={styles.promise}>
+                <Check size={15} aria-hidden="true" /> Your library is private by default.
+              </p>
             </div>
-            <div className={styles.heroArt} data-motion-reveal><StoryScene /></div>
+            <div className={styles.heroArt} data-motion-reveal>
+              <StoryScene />
+            </div>
           </div>
-          <nav className={`${styles.heroFooter} marketing-container`} aria-label="Supported formats">
+          <nav
+            className={`${styles.heroFooter} marketing-container`}
+            aria-label="Supported formats"
+          >
             <span>Track your</span>
-            {mediaFormats.map(({ id, name }) => <a key={id} href={`#format-${id}`}>{name}</a>)}
+            {mediaFormats.map(({ id, name }) => (
+              <a key={id} href={`#format-${id}`}>
+                {name}
+              </a>
+            ))}
           </nav>
         </section>
-        <section className={`${styles.features} marketing-container`} id="features" aria-labelledby="feature-title">
+        <section
+          className={`${styles.features} marketing-container`}
+          id="features"
+          aria-labelledby="feature-title"
+        >
           <div className={styles.sectionIntro} data-motion-reveal>
-            <h2 id="feature-title">The plot gets complicated.<br /><em>Your list shouldn’t.</em></h2>
+            <h2 id="feature-title">
+              The plot gets complicated.
+              <br />
+              <em>Your list shouldn’t.</em>
+            </h2>
           </div>
           <div className={styles.featureRows}>
             {features.map(({ icon: Icon, title, description }) => (
               <article key={title} data-motion-reveal>
                 <Icon className={styles.featureIcon} size={25} aria-hidden="true" />
-                <div><h3>{title}</h3><p>{description}</p></div>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
               </article>
             ))}
           </div>
@@ -147,24 +187,43 @@ export default async function LandingPage() {
         <section className={styles.formats} id="trackers" aria-labelledby="formats-title">
           <div className={`${styles.formatsGrid} marketing-container`}>
             <div className={styles.formatStatement} data-motion-reveal>
-              <h2 id="formats-title">Different worlds.<br /><em>One home.</em></h2>
+              <h2 id="formats-title">
+                Different worlds.
+                <br />
+                <em>One home.</em>
+              </h2>
               <p>Anime tonight. A novel tomorrow. Your progress stays with each story.</p>
-              <Link href={isAuthenticated ? "/library" : "/login?mode=register"} className={styles.secondaryLink}>
-                {isAuthenticated ? "Browse your library" : "Start your library"} <ArrowRight size={17} aria-hidden="true" />
+              <Link
+                href={isAuthenticated ? "/library" : "/login?mode=register"}
+                className={styles.secondaryLink}
+              >
+                {isAuthenticated ? "Browse your library" : "Start your library"}{" "}
+                <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
             <ul className={styles.formatList}>
               {mediaFormats.map(({ id, name, summary }) => (
                 <li key={id} id={`format-${id}`} data-motion-reveal>
-                  <div><h3>{name}</h3><p>{summary}</p></div>
+                  <div>
+                    <h3>{name}</h3>
+                    <p>{summary}</p>
+                  </div>
                   <BookOpen size={20} aria-hidden="true" />
                 </li>
               ))}
             </ul>
           </div>
         </section>
-        <section className={`${styles.closing} marketing-container`} aria-labelledby="closing-title" data-motion-reveal>
-          <h2 id="closing-title">Keep the stories.<br /><em>Lose the scattered lists.</em></h2>
+        <section
+          className={`${styles.closing} marketing-container`}
+          aria-labelledby="closing-title"
+          data-motion-reveal
+        >
+          <h2 id="closing-title">
+            Keep the stories.
+            <br />
+            <em>Lose the scattered lists.</em>
+          </h2>
           <p>Save a backup of your collection or take it with you in the Android app.</p>
           <LandingFinalAction isAuthenticated={isAuthenticated} />
         </section>

@@ -45,7 +45,7 @@ html[data-theme=dark] {
 .theme-art-dark { display: none; }
 html[data-theme=dark] .theme-art-light { display: none; }
 html[data-theme=dark] .theme-art-dark { display: block; }
-html[data-theme=dark] .character-art-window { background: radial-gradient(ellipse at bottom, #827194 0%, #a998bb 65%, transparent 66%); }
+html[data-theme=dark] .editorial-art-window { background: radial-gradient(ellipse at bottom, #43335a 0%, #2c2439 65%, transparent 66%); }
 html[data-theme=dark] .app-dialog .modal-overlay { background: #0b0811b8; }
 html[data-theme=dark] input:is([type=date], [type=time]) { color-scheme: dark; }
 html[data-theme=dark] .shelf-cover-stack img, html[data-theme=dark] .shelf-cover-stack > div { border-color: var(--border-strong); }
