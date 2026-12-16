@@ -7,20 +7,30 @@
 
 # Build
 /dist
+/coverage
 *.tsbuildinfo
 /test-results
 /playwright-report
 /blob-report
 
-# Local Android app
-/android-app/
+# Android local secrets, caches & build outputs
+android-app/.gradle/
+android-app/.idea/
+android-app/.kotlin/
+android-app/**/build/
+android-app/local.properties
+android-app/keystore
+android-app/keystore.properties
+android-app/**/*.jks
+android-app/**/*.keystore
+android-app/**/google-services.json
+android-app/**/output-metadata.json
 /keystore/
 *.keystore
 *.jks
 
 # Public downloads
-!/public/downloads/*.apk
-
+public/downloads/*.apk
 
 # Environment
 .env
@@ -34,3 +44,4 @@
 .DS_Store
 Thumbs.db
 .env*
+!.env.example

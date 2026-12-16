@@ -1,0 +1,11 @@
+.gradle/
+.idea/
+.kotlin/
+local.properties
+keystore
+keystore.properties
+**/build/
+**/google-services.json
+**/output-metadata.json
+*.jks
+*.keystore

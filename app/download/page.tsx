@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, ShieldCheck } from "lucide-react";
 import { MarketingFooter, MarketingHeader } from "@/components/marketing/MarketingChrome";
 import { verifyAuthToken } from "@/lib/auth";
-import { androidRelease } from "@/lib/androidRelease";
+import { getAndroidRelease } from "@/lib/androidRelease";
 
 export const metadata: Metadata = {
   title: "Download Chronicle Android App | Chronicle X",
@@ -14,19 +14,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/download" },
 };
 
-const appDetails = {
-  ...androidRelease,
-  minAndroid: "Android 8.0+ (Oreo or higher)",
-  package: "com.vortexdevx.chronicle",
-  filename: "chronicle.apk",
-  downloadUrl: "/downloads/chronicle.apk",
-};
-
 export default async function DownloadPage() {
   const cookieStore = await cookies();
-  const isAuthenticated = Boolean(
-    verifyAuthToken(cookieStore.get("auth_token")?.value),
-  );
+  const isAuthenticated = Boolean(verifyAuthToken(cookieStore.get("auth_token")?.value));
+  const release = await getAndroidRelease();
+  const appDetails = {
+    ...release,
+    minAndroid: "Android 8.0+ (Oreo or higher)",
+    package: "com.vortexdevx.chronicle",
+    filename: "chronicle.apk",
+  };
 
   return (
     <div className="marketing-site simple-home">
@@ -52,8 +49,8 @@ export default async function DownloadPage() {
               </div>
               <h1>Chronicle on your phone.</h1>
               <p>
-                Get release alerts right on your home screen. Track anime episodes,
-                manhwa chapters, donghua, and light novels on the go.
+                Get release alerts right on your home screen. Track anime episodes, manhwa chapters,
+                donghua, and light novels on the go.
               </p>
 
               <div className="simple-actions">
@@ -65,10 +62,7 @@ export default async function DownloadPage() {
                   <Download size={18} aria-hidden="true" />
                   Download Android APK
                 </a>
-                <Link
-                  className="simple-text-link"
-                  href={isAuthenticated ? "/library" : "/login"}
-                >
+                <Link className="simple-text-link" href={isAuthenticated ? "/library" : "/login"}>
                   {isAuthenticated ? "Open web library" : "Sign in to web"}
                 </Link>
               </div>
@@ -80,7 +74,14 @@ export default async function DownloadPage() {
 
             <div className="simple-capability-panel" aria-label="App specifications">
               <header>
-                <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: "12px",
+                  }}
+                >
                   <Image
                     src="/favicon.png"
                     alt="Chronicle Icon"
@@ -139,16 +140,16 @@ export default async function DownloadPage() {
                 <span>01</span>
                 <h3>Download the APK</h3>
                 <p>
-                  Tap the download button above to save <code>chronicle.apk</code> directly
-                  to your device.
+                  Tap the download button above to save <code>chronicle.apk</code> directly to your
+                  device.
                 </p>
               </article>
               <article>
                 <span>02</span>
                 <h3>Allow Installation</h3>
                 <p>
-                  Open the downloaded file. If prompted by Android, tap &quot;Settings&quot; and enable
-                  &quot;Allow from this source&quot;.
+                  Open the downloaded file. If prompted by Android, tap &quot;Settings&quot; and
+                  enable &quot;Allow from this source&quot;.
                 </p>
               </article>
               <article>

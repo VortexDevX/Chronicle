@@ -2,7 +2,7 @@
 
 This document describes the current implementation of Chronicle, a personal media library and novel reader. It is intended for maintainers making changes across the web app, API, database, scraper, notifications, object storage, and Android shell.
 
-Source code and deployed configuration are authoritative. The root `README.md` is a useful product and setup overview, but portions of its cron timing and setup examples no longer match the checked-in implementation. Confirm operational values against source and the hosting/scheduler configuration before applying them.
+Source code and deployed configuration are authoritative. The root `README.md` covers onboarding, Docker, CI/CD, and Android release automation. Always confirm live environment and scheduler settings against deployment dashboards before modifying production schedules.
 
 ## Product boundaries
 
@@ -47,7 +47,7 @@ Browser / Android WebView
 | `lib/services/` | Query and mutation logic separated from route handlers, including bounded cron work and notification state. |
 | `store/`, `hooks/`, `utils/`, `types/` | Client state, reusable data hooks, pure helpers, and shared TypeScript contracts. |
 | `scripts/` | Operator utilities: local cron check, migration, icon export, and optional scraper proxy. |
-| `android-app/` | Local-only native Android wrapper. It is ignored by Git; see the Android section before working in it. |
+| `android-app/` | Native Android shell tracked in Git; signing keys, `google-services.json`, `local.properties`, and Gradle caches stay ignored. |
 | `e2e/` | Playwright studio, catalogue, and novel journey coverage. |
 
 ## Web application and request flow
@@ -93,7 +93,7 @@ The checked-in handler currently:
 - Aborts or defers unfinished work at the scan deadline, rotates scan fairness through attempt/check timestamps, records history, and returns explicit partial/deferred/failure counters.
 - Tracks Telegram and push delivery separately. Notification baselines are advanced with bulk writes only for updates whose respective delivery succeeded; failed or deferred delivery must remain eligible for retry.
 
-The checked-in handler values differ from the older README cron section. cron-job.org's [current FAQ](https://cron-job.org/en/faq/) says it closes requests after 30 seconds, so deployments using that scheduler should configure a lower handler budget (the README example uses 24 seconds) to leave response headroom. Before changing production schedules, confirm the deployed platform's timeout, the actual cron-job.org job and timezone, secret configuration, and current code. A successful HTTP response can still report partial work; inspect `partial`, deferred counters, failures, and cron history.
+Note that external schedulers such as cron-job.org (see [its FAQ](https://cron-job.org/en/faq/)) close HTTP requests after 30 seconds, so deployments using that scheduler should configure `CRON_TIME_BUDGET_MS=24000` to leave response headroom. Before changing production schedules, confirm the deployed platform's timeout, the actual cron-job.org job and timezone, secret configuration, and current code. A successful HTTP response can still report partial work; inspect `partial`, deferred counters, failures, and cron history.
 
 Scraping first uses direct HTTP with timeout/retry handling and source-specific parsing. Some deployments may configure the optional authenticated VPS proxy through `CHRONICLE_SCRAPER_PROXY_URL` and `CHRONICLE_SCRAPER_PROXY_KEY`; the proxy has its own service/configuration in `scripts/`. Do not bypass domain validation, request limits, or abort propagation when adding sources.
 
@@ -114,11 +114,11 @@ Reader preferences are persisted for the signed-in account when saved. Bookmarks
 
 ## Android wrapper
 
-Native source under `android-app/` is intentionally Git-ignored and may contain local signing or Firebase setup. Keep it local unless the user changes that policy. Use Android Studio's JDK 17 runtime as specified in the project README; do not rely on whichever Java happens to be on PATH.
+Native source under `android-app/` is tracked in Git while local secrets and generated artifacts remain strictly ignored (`android-app/keystore`, `android-app/keystore.properties`, `android-app/**/*.jks`, `android-app/**/*.keystore`, `android-app/**/google-services.json`, `android-app/local.properties`, `.gradle/`, `.idea/`, `.kotlin/`, and `**/build/`). Local builds require Android Studio's JDK 17 runtime (`./gradlew assembleRelease`); release signing reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, or local `keystore.properties` with zero hardcoded credentials and falls back cleanly to unsigned/debug builds when omitted.
 
-The Android app wraps the responsive Chronicle site in a hardened WebView and adds native offline handling, persistent account behavior, device registration, and FCM. Validate these as separate paths: release build/lint, login persistence, notification permission, device registration, direct test push, cron-triggered push, deep-link routing, and trusted-site file selection. A Gradle build does not prove behavior on a device. Do not claim device verification unless a device/emulator journey actually ran.
+The Android app wraps the responsive Chronicle site in a hardened WebView and adds native offline handling, persistent account behavior, device registration, and FCM. Validate these as separate paths: release build/lint, login persistence, notification permission, device registration, direct push, cron-triggered push, deep-link routing, and trusted-site file selection. A Gradle build does not prove behavior on a device. Do not claim device verification unless a device/emulator journey actually ran.
 
-`public/downloads/chronicle.apk` is an intentional published artifact allowed by `.gitignore`; its current release version/signature can change. Check the APK metadata and signature before describing a release as current.
+Binary APKs are excluded from Git (`public/downloads/*.apk` is ignored). Next.js redirects `/downloads/chronicle.apk` (`307 Temporary Redirect`) to GitHub Releases (overridable via `ANDROID_APK_DOWNLOAD_URL`), and `lib/androidRelease.ts` resolves APK metadata from a local file when present or the GitHub Releases API (`next: { revalidate: 3600 }`, `3000ms` timeout, graceful static fallback). Tagging `v*` (e.g., `v1.0.0`) or triggering `.github/workflows/android-release.yml` builds with Temurin JDK 17 using repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_SERVICES_JSON_BASE64`) and attaches `chronicle.apk` and `chronicle.apk.sha256` to the GitHub Release.
 
 ## Configuration reference
 
@@ -127,12 +127,12 @@ Use `.env.example` as the safe starting point and `lib/config.ts`, provider clie
 | Purpose | Variables (names only) |
 | --- | --- |
 | Database and sessions | `MONGODB_URI`, `JWT_SECRET` |
-| Canonical origins and email | `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `SENDER_EMAIL`, `SENDER_NAME` |
-| Scheduled job | `CRON_SECRET`, `CRON_CHECK_CONCURRENCY`, `CRON_TIME_BUDGET_MS`, `CRON_SCRAPE_RETRIES` |
-| Optional discovery/rate limiting | `MAL_CLIENT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
-| Notifications | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, Firebase service configuration |
+| Canonical origins, APK redirect & email | `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL`, `ANDROID_APK_DOWNLOAD_URL`, `RESEND_API_KEY`, `SENDER_EMAIL`, `SENDER_NAME`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` |
+| Scheduled job | `CRON_SECRET`, `CRON_BASE_URL`, `CRON_CHECK_CONCURRENCY`, `CRON_TIME_BUDGET_MS`, `CRON_SCRAPE_RETRIES` |
+| Optional discovery/rate limiting | `ANILIST_RATE_LIMIT_PER_MINUTE`, `MAL_CLIENT_ID`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
+| Notifications | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
 | Private novel uploads | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, optional `R2_JURISDICTION` |
-| Optional scrape proxy | `CHRONICLE_SCRAPER_PROXY_URL`, `CHRONICLE_SCRAPER_PROXY_KEY` |
+| Optional scrape proxy | `CHRONICLE_SCRAPER_PROXY_URL`, `CHRONICLE_SCRAPER_PROXY_KEY`, `PORT`, `CHRONICLE_PROXY_KEY` |
 
 The list is descriptive, not a declaration that every variable is required in every environment. Do not print secret values. `.env.local` configures local Next.js only; it does not configure Vercel or another host.
 
@@ -148,14 +148,18 @@ npm run dev
 Available checks and utilities:
 
 ```powershell
+npm run format:check
 npm run typecheck
 npm run lint
-npm test
+npm run test:coverage
 npm run test:e2e
 npm run build
 npm run cron:check
 npm run icons:export
+docker compose up --build
 ```
+
+Continuous integration runs via `.github/workflows/ci.yml` (`quality` job + `e2e` job backed by `mongo:7`), and signed APK publishing runs via `.github/workflows/android-release.yml`.
 
 For focused tests, use the existing Vitest or Playwright config and target the relevant test file/spec. Do not run the real cron runner against production credentials as a substitute for a fixture-based test. Full end-to-end coverage requiring real accounts, R2, FCM, email, external providers, or deployed cron should be reported separately from local unit/build results.
 

@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.env*
+.agents
+android-app
+coverage
+playwright-report
+test-results
+blob-report
+keystore
+*.keystore
+*.jks

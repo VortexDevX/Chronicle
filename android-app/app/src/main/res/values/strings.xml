@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chronicle X</string>
+    <string name="offline_title">Chronicle is offline</string>
+    <string name="offline_body">Check your connection, then try again. Cached pages may remain available.</string>
+    <string name="retry">Try again</string>
+    <string name="notification_title">Chronicle Update</string>
+    <string name="notification_body">A new release is waiting.</string>
+    <string name="notification_channel_name">Release updates</string>
+    <string name="notification_channel_description">New chapter and episode alerts from Chronicle.</string>
+    <string name="push_lab_title">Chronicle Push Lab</string>
+    <string name="push_lab_subtitle">Live Firebase and notification diagnostics</string>
+    <string name="push_lab_waiting">Starting diagnostics…</string>
+    <string name="push_lab_no_registration">Registration ID not available yet</string>
+    <string name="push_lab_copy_id">Copy registration ID</string>
+    <string name="push_lab_copy_logs">Copy logs</string>
+    <string name="push_lab_clear">Clear</string>
+    <string name="push_lab_settings">Notification settings</string>
+    <string name="push_lab_test_once">Test once</string>
+    <string name="push_lab_start_loop">Start 3s loop</string>
+    <string name="push_lab_stop_loop">Stop loop</string>
+    <string name="push_lab_test_channel">Push Lab tests</string>
+    <string name="push_lab_test_channel_description">Temporary local notifications used to test Chronicle notification display.</string>
+    <string name="push_lab_test_title">Chronicle test #%1$d</string>
+    <string name="push_lab_test_body">Local notification posted at %1$s. This proves Android notification display works.</string>
+</resources>
