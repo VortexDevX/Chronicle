@@ -19,6 +19,9 @@ export default function DroppedyardPage() {
   const setLoading = useMediaStore((state) => state.setLoading);
   const setActiveRoute = useMediaStore((state) => state.setActiveRoute);
   const openModal = useMediaStore((state) => state.openModal);
+  const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
+  const removeMediaItems = useMediaStore((state) => state.removeMediaItems);
+  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const [activeTab, setActiveTab] = useState<"graveyard" | "revisit">("graveyard");
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [loadingData, setLoadingData] = useState(true);
@@ -38,8 +41,10 @@ export default function DroppedyardPage() {
       setMedia(data.items, data.total, false, true);
     } catch (err) {
       setLoadError(getErrorMessage(err, "Droppedyard could not load"));
+    } finally {
+      setLoading(false);
+      setLoadingData(false);
     }
-    finally { setLoading(false); setLoadingData(false); }
   }, [setMedia, setLoading]);
 
   useEffect(() => {
@@ -66,51 +71,93 @@ export default function DroppedyardPage() {
       danger: true,
     });
     if (!approved) return;
-    setPendingIds(prev => new Set(prev).add(id));
+    const storeState = useMediaStore.getState();
+    const snapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+    setPendingIds((prev) => new Set(prev).add(id));
+    removeMediaItems([id]);
     try {
       await apiRequest(`/api/media?id=${id}`, { method: "DELETE" });
       toast("Entry deleted", "success");
-      fetchMedia();
     } catch (err) {
+      restoreMediaSnapshot(snapshot);
       toast(getErrorMessage(err, "Delete failed"), "error");
-    }
-    finally {
-      setPendingIds(prev => { const n = new Set(prev); n.delete(id); return n; });
+    } finally {
+      setPendingIds((prev) => {
+        const n = new Set(prev);
+        n.delete(id);
+        return n;
+      });
     }
   };
 
   const handleToggleRetry = async (m: MediaItem) => {
     if (pendingIds.has(m._id)) return;
-    setPendingIds(prev => new Set(prev).add(m._id));
+    const storeState = useMediaStore.getState();
+    const snapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+    const nextRetry = !m.retry_flag;
+    setPendingIds((prev) => new Set(prev).add(m._id));
+    patchMediaItem(m._id, { retry_flag: nextRetry });
     try {
-      await apiRequest(`/api/media?id=${m._id}`, {
+      const updated = await apiRequest<MediaItem>(`/api/media?id=${m._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ retry_flag: !m.retry_flag }),
+        body: JSON.stringify({ retry_flag: nextRetry }),
       });
+      patchMediaItem(m._id, updated);
       toast(m.retry_flag ? "Moved to graveyard" : "Marked to revisit", "success");
-      fetchMedia();
     } catch (err) {
+      restoreMediaSnapshot(snapshot);
       toast(getErrorMessage(err, "Could not update revisit status"), "error");
-    }
-    finally {
-      setPendingIds(prev => { const n = new Set(prev); n.delete(m._id); return n; });
+    } finally {
+      setPendingIds((prev) => {
+        const n = new Set(prev);
+        n.delete(m._id);
+        return n;
+      });
     }
   };
 
-  const revisitItems = media.filter(m => m.retry_flag);
-  const graveyardItems = media.filter(m => !m.retry_flag);
+  const revisitItems = media.filter((m) => m.retry_flag);
+  const graveyardItems = media.filter((m) => !m.retry_flag);
 
   const displayItems = activeTab === "revisit" ? revisitItems : graveyardItems;
 
   return (
     <>
-      <div className="page-intro"><div><span className="section-eyebrow">The droppedyard</span><h2>Some stories can wait.</h2></div><p>Put it down. Keep your place.<br />Come back when you’re ready.</p></div>
+      <div className="page-intro">
+        <div>
+          <span className="section-eyebrow">The droppedyard</span>
+          <h2>Some stories can wait.</h2>
+        </div>
+        <p>
+          Put it down. Keep your place.
+          <br />
+          Come back when you’re ready.
+        </p>
+      </div>
       <div className="controls" style={{ marginBottom: "24px" }}>
         <div className="droppedyard-toolbar">
           <div style={{ display: "flex", gap: "12px" }}>
-          <button className={`filter-pill ${activeTab === "graveyard" ? "active" : ""}`} onClick={() => setActiveTab("graveyard")}>Graveyard ({graveyardItems.length})</button>
-          <button className={`filter-pill ${activeTab === "revisit" ? "active" : ""}`} onClick={() => setActiveTab("revisit")}>Maybe Revisit ({revisitItems.length})</button>
+            <button
+              className={`filter-pill ${activeTab === "graveyard" ? "active" : ""}`}
+              onClick={() => setActiveTab("graveyard")}
+            >
+              Graveyard ({graveyardItems.length})
+            </button>
+            <button
+              className={`filter-pill ${activeTab === "revisit" ? "active" : ""}`}
+              onClick={() => setActiveTab("revisit")}
+            >
+              Maybe Revisit ({revisitItems.length})
+            </button>
           </div>
           <MediaViewToggle value={viewMode} onChange={updateViewMode} label="Droppedyard view" />
         </div>
@@ -120,36 +167,61 @@ export default function DroppedyardPage() {
         <div className="state-panel state-error">
           <h2>Droppedyard unavailable.</h2>
           <p>{loadError}</p>
-          <button className="btn-primary" onClick={fetchMedia}>Try again</button>
+          <button className="btn-primary" onClick={fetchMedia}>
+            Try again
+          </button>
         </div>
       ) : loadingData && media.length === 0 ? (
-        <div className="loading-state"><span className="spinner" /> Loading entries...</div>
+        <div className="loading-state">
+          <span className="spinner" /> Loading entries...
+        </div>
       ) : (
-        <div className={viewMode === "grid" ? "grid media-grid" : "library-media-list droppedyard-media-list"}>
+        <div
+          className={
+            viewMode === "grid" ? "grid media-grid" : "library-media-list droppedyard-media-list"
+          }
+        >
           {displayItems.length === 0 ? (
             <div className="empty-state" style={{ gridColumn: "1 / -1" }}>
-              <div className="empty-state-icon"><ArchiveX size={42} /></div>
+              <div className="empty-state-icon">
+                <ArchiveX size={42} />
+              </div>
               <h3>Nothing here yet</h3>
-              <p>{activeTab === "revisit" ? "You haven't marked any dropped entries for a second chance." : "No permanently dropped entries."}</p>
+              <p>
+                {activeTab === "revisit"
+                  ? "You haven't marked any dropped entries for a second chance."
+                  : "No permanently dropped entries."}
+              </p>
             </div>
           ) : (
             displayItems.map((m, index) => (
               <div key={m._id} className="droppedyard-media-item">
-                <MediaCard m={m} mode={viewMode} priority={index < 8} onEdit={openModal} onDelete={handleDelete} />
-                <button 
+                <MediaCard
+                  m={m}
+                  mode={viewMode}
+                  priority={index < 8}
+                  onEdit={openModal}
+                  onDelete={handleDelete}
+                />
+                <button
                   onClick={() => handleToggleRetry(m)}
                   className="btn-ghost"
                   style={{ width: "100%", fontSize: "0.8rem", padding: "6px" }}
                   disabled={pendingIds.has(m._id)}
                 >
-                  {pendingIds.has(m._id) ? <span className="spinner" /> : (m.retry_flag ? "Move to Graveyard" : "Mark as Maybe Revisit")}
+                  {pendingIds.has(m._id) ? (
+                    <span className="spinner" />
+                  ) : m.retry_flag ? (
+                    "Move to Graveyard"
+                  ) : (
+                    "Mark as Maybe Revisit"
+                  )}
                 </button>
               </div>
             ))
           )}
         </div>
       )}
-
     </>
   );
 }

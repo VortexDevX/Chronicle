@@ -5,18 +5,44 @@ import { animate, stagger, type JSAnimation } from "animejs";
 import { MOTION_EVENT, motionDisabled } from "@/lib/client/motionPreference";
 
 const ENTRANCES = [
-  ".page-intro", ".current-volume", ".reading-queue", ".home-panel", ".media-card",
-  ".media-list-row", ".nocturne-novel-card", ".novel-spotlight", ".analytics-panel",
-  ".analytics-hero-stat", ".shelf-card", ".update-row", ".bookmark-list>article",
-  ".auth-container", ".auth-story", ".simple-hero-copy",
-  ".simple-feature-list>article", "[data-motion-reveal]", ".shelf-gallery-card",
-  ".novel-upload", ".novel-explore-header", ".home-empty", ".empty-state", ".shelves-empty-state", ".novel-empty",
+  ".page-intro",
+  ".current-volume",
+  ".reading-queue",
+  ".home-panel",
+  ".media-card",
+  ".media-list-row",
+  ".nocturne-novel-card",
+  ".novel-spotlight",
+  ".analytics-panel",
+  ".analytics-hero-stat",
+  ".shelf-card",
+  ".update-row",
+  ".bookmark-list>article",
+  ".auth-container",
+  ".auth-story",
+  ".simple-hero-copy",
+  ".simple-feature-list>article",
+  "[data-motion-reveal]",
+  ".shelf-gallery-card",
+  ".novel-upload",
+  ".novel-explore-header",
+  ".home-empty",
+  ".empty-state",
+  ".shelves-empty-state",
+  ".novel-empty",
 ].join(",");
 const SAVED = '.story-log.is-saved, .home-save.is-saved, .product-toast[data-tone="success"]';
 
 type Spark = {
-  x: number; y: number; angle: number; distance: number; size: number;
-  birth: number; duration: number; kind: "slash" | "ring" | "puff"; color: string;
+  x: number;
+  y: number;
+  angle: number;
+  distance: number;
+  size: number;
+  birth: number;
+  duration: number;
+  kind: "slash" | "ring" | "puff";
+  color: string;
 };
 
 /** Original, Sakuga-inspired drawn effects. Native controls keep all their semantics. */
@@ -89,19 +115,27 @@ export function SakugaEffects() {
         ctx.rotate(spark.angle);
         ctx.beginPath();
         if (spark.kind === "slash") {
-          const length = spark.size * (1 - t * .7);
+          const length = spark.size * (1 - t * 0.7);
           ctx.moveTo(-length, -2);
           ctx.lineTo(length, 0);
-          ctx.lineTo(-length * .5, 2);
+          ctx.lineTo(-length * 0.5, 2);
           ctx.fill();
         } else if (spark.kind === "ring") {
-          ctx.ellipse(0, 0, spark.size * (1 + travel * 2), spark.size * (.6 + travel), 0, -.4, Math.PI * 1.4);
+          ctx.ellipse(
+            0,
+            0,
+            spark.size * (1 + travel * 2),
+            spark.size * (0.6 + travel),
+            0,
+            -0.4,
+            Math.PI * 1.4,
+          );
           ctx.stroke();
         } else {
           const size = spark.size * (1 + travel);
-          ctx.arc(-size * .3, 0, size * .55, 0, Math.PI * 2);
-          ctx.arc(size * .3, -size * .25, size * .5, 0, Math.PI * 2);
-          ctx.arc(size * .55, size * .2, size * .3, 0, Math.PI * 2);
+          ctx.arc(-size * 0.3, 0, size * 0.55, 0, Math.PI * 2);
+          ctx.arc(size * 0.3, -size * 0.25, size * 0.5, 0, Math.PI * 2);
+          ctx.arc(size * 0.55, size * 0.2, size * 0.3, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.restore();
@@ -128,13 +162,15 @@ export function SakugaEffects() {
       const paper = styles.getPropertyValue("--action").trim() || "#c5b0ea";
       const count = 5;
       for (let i = 0; i < count; i++) {
-        const angle = i / count * Math.PI * 2 - .25;
+        const angle = (i / count) * Math.PI * 2 - 0.25;
         sparks.push({
           x: box.x + box.width / 2 + Math.cos(angle) * Math.min(box.width / 2, 70),
-          y: box.y + box.height / 2 + Math.sin(angle) * box.height / 2,
-          angle, distance: 12 + i % 2 * 5,
+          y: box.y + box.height / 2 + (Math.sin(angle) * box.height) / 2,
+          angle,
+          distance: 12 + (i % 2) * 5,
           size: 3,
-          birth: now, duration: 380,
+          birth: now,
+          duration: 380,
           kind: i % 5 === 0 ? "puff" : i % 4 === 0 ? "ring" : "slash",
           color: i % 3 === 0 ? paper : accent,
         });
@@ -149,25 +185,48 @@ export function SakugaEffects() {
       burst(node.matches(".product-toast") ? node.querySelector("svg") || node : node);
     };
 
-    const reveal = new IntersectionObserver((entries) => {
-      const targets = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target);
-      targets.forEach((target) => reveal.unobserve(target));
-      if (!targets.length || reduced || document.hidden) return;
-      const animation = animate(targets.slice(0, 24), {
-        opacity: [.7, 1], y: [8, 0], duration: 360,
-        delay: stagger([0, 100]), ease: "out(4)",
-        onComplete: (self) => { self.revert(); animations.delete(self); },
-      });
-      animations.add(animation);
-    }, { threshold: .06 });
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        const targets = entries
+          .filter((entry) => entry.isIntersecting)
+          .map((entry) => entry.target);
+        targets.forEach((target) => reveal.unobserve(target));
+        if (!targets.length || reduced || document.hidden) return;
+        const animation = animate(targets.slice(0, 24), {
+          opacity: [0.7, 1],
+          y: [8, 0],
+          duration: 360,
+          delay: stagger([0, 100]),
+          ease: "out(4)",
+          onComplete: (self) => {
+            self.revert();
+            animations.delete(self);
+          },
+        });
+        animations.add(animation);
+      },
+      { threshold: 0.06 },
+    );
 
+    const pendingRoots = new Set<Element>();
+    const observeEntrance = (node: Element) => {
+      if (seen.has(node)) return;
+      seen.add(node);
+      if (!reduced) reveal.observe(node);
+    };
     const scan = () => {
       scanFrame = 0;
-      document.querySelectorAll(ENTRANCES).forEach((node) => {
-        if (seen.has(node)) return;
-        seen.add(node);
-        if (!reduced) reveal.observe(node);
-      });
+      if (disposed || pendingRoots.size === 0) {
+        pendingRoots.clear();
+        return;
+      }
+      const roots = Array.from(pendingRoots);
+      pendingRoots.clear();
+      for (const root of roots) {
+        if (!root.isConnected) continue;
+        if (root.matches(ENTRANCES)) observeEntrance(root);
+        root.querySelectorAll(ENTRANCES).forEach(observeEntrance);
+      }
     };
     const observer = new MutationObserver((records) => {
       for (const record of records) {
@@ -179,19 +238,33 @@ export function SakugaEffects() {
           if (!(added instanceof Element)) continue;
           if (added.matches(SAVED)) saved(added);
           added.querySelectorAll(SAVED).forEach(saved);
+          pendingRoots.add(added);
         }
       }
-      for (const record of records) for (const removed of record.removedNodes) {
-        if (!(removed instanceof Element)) continue;
-        if (removed.contains(canvas) && !canvas.isConnected) { clear(); document.body.append(canvas); }
-        reveal.unobserve(removed);
-        removed.querySelectorAll(ENTRANCES).forEach((node) => reveal.unobserve(node));
-      }
-      if (records.some((record) => record.addedNodes.length) && !scanFrame) scanFrame = requestAnimationFrame(scan);
+      for (const record of records)
+        for (const removed of record.removedNodes) {
+          if (!(removed instanceof Element)) continue;
+          pendingRoots.delete(removed);
+          if (removed.contains(canvas) && !canvas.isConnected) {
+            clear();
+            document.body.append(canvas);
+          }
+          reveal.unobserve(removed);
+          removed.querySelectorAll(ENTRANCES).forEach((node) => reveal.unobserve(node));
+        }
+      if (pendingRoots.size > 0 && !scanFrame) scanFrame = requestAnimationFrame(scan);
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    pendingRoots.add(document.body);
     scan();
-    const visibility = () => { if (document.hidden) clear(); };
+    const visibility = () => {
+      if (document.hidden) clear();
+    };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("resize", resize);
     window.addEventListener(MOTION_EVENT, updatePreference);
@@ -200,6 +273,7 @@ export function SakugaEffects() {
     return () => {
       disposed = true;
       clear();
+      pendingRoots.clear();
       cancelAnimationFrame(scanFrame);
       observer.disconnect();
       reveal.disconnect();

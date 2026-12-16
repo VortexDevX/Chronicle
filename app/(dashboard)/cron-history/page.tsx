@@ -11,11 +11,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
-import type {
-  CronDeliveryState,
-  CronHistoryItem,
-  CronHistoryPayload,
-} from "@/types/media";
+import type { CronDeliveryState, CronHistoryItem, CronHistoryPayload } from "@/types/media";
 import { relativeTime } from "@/utils/format";
 import { PageLoader } from "@/components/PageLoader";
 import styles from "./page.module.css";
@@ -67,10 +63,24 @@ function CronRunCard({ item }: { item: CronHistoryItem }) {
       </header>
 
       <div className={styles.metrics}>
-        <span><strong>{item.checked}/{item.selected}</strong><small>Checked</small></span>
-        <span><strong>{item.updates_found}</strong><small>Updates</small></span>
-        <span><strong>{item.tracker_failures}</strong><small>Failures</small></span>
-        <span><strong>{item.deferred}</strong><small>Deferred</small></span>
+        <span>
+          <strong>
+            {item.checked}/{item.selected}
+          </strong>
+          <small>Checked</small>
+        </span>
+        <span>
+          <strong>{item.updates_found}</strong>
+          <small>Updates</small>
+        </span>
+        <span>
+          <strong>{item.tracker_failures}</strong>
+          <small>Failures</small>
+        </span>
+        <span>
+          <strong>{item.deferred}</strong>
+          <small>Deferred</small>
+        </span>
       </div>
 
       <div className={styles.deliveries}>
@@ -80,14 +90,18 @@ function CronRunCard({ item }: { item: CronHistoryItem }) {
 
       {item.updates.length > 0 && (
         <details className={styles.runDetails}>
-          <summary>View {item.updates.length} release {item.updates.length === 1 ? "update" : "updates"}</summary>
+          <summary>
+            View {item.updates.length} release {item.updates.length === 1 ? "update" : "updates"}
+          </summary>
           <div className={styles.details}>
-          {item.updates.map((update) => (
-            <div key={`${item._id}-${update.media_id}`}>
-              <strong title={update.title}>{update.title}</strong>
-              <small>{update.media_type} · {update.current} → {update.latest}</small>
-            </div>
-          ))}
+            {item.updates.map((update) => (
+              <div key={`${item._id}-${update.media_id}`}>
+                <strong title={update.title}>{update.title}</strong>
+                <small>
+                  {update.media_type} · {update.current} → {update.latest}
+                </small>
+              </div>
+            ))}
           </div>
         </details>
       )}
@@ -98,7 +112,10 @@ function CronRunCard({ item }: { item: CronHistoryItem }) {
           {item.tracker_errors.map((error, index) => (
             <div key={`${item._id}-error-${index}`}>
               <strong title={error.title}>{error.title}</strong>
-              <small>{error.media_type ? `${error.media_type} · ` : ""}{error.message}</small>
+              <small>
+                {error.media_type ? `${error.media_type} · ` : ""}
+                {error.message}
+              </small>
             </div>
           ))}
         </div>
@@ -141,7 +158,13 @@ export default function CronHistoryPage() {
         <AlertTriangle size={24} />
         <h2>Cron history unavailable.</h2>
         <p>{error}</p>
-        <button className="btn-primary" onClick={() => { setLoading(true); loadHistory(); }}>
+        <button
+          className="btn-primary"
+          onClick={() => {
+            setLoading(true);
+            loadHistory();
+          }}
+        >
           Try again
         </button>
       </section>
@@ -152,26 +175,41 @@ export default function CronHistoryPage() {
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
-        <div className={styles.heroIcon}><History size={21} /></div>
+        <div className={styles.heroIcon}>
+          <History size={21} />
+        </div>
         <div>
           <span>Automation health</span>
           <h2>Behind your updates.</h2>
-          <p>Only your tracker results appear here. Logs expire after {payload?.retention_days || 30} days.</p>
+          <p>
+            Only your tracker results appear here. Logs expire after {payload?.retention_days || 30}{" "}
+            days.
+          </p>
         </div>
-        <button onClick={() => { setLoading(true); loadHistory(); }} disabled={loading}>
+        <button
+          onClick={() => {
+            setLoading(true);
+            loadHistory();
+          }}
+          disabled={loading}
+        >
           <RefreshCw size={16} className={loading ? "spin" : ""} /> Refresh
         </button>
       </section>
 
       {items.length > 0 ? (
         <section className={styles.runList} aria-label="Cron run history">
-          {items.map((item) => <CronRunCard key={item._id} item={item} />)}
+          {items.map((item) => (
+            <CronRunCard key={item._id} item={item} />
+          ))}
         </section>
       ) : (
         <section className="state-panel state-compact">
           <History size={22} />
           <h2>No cron runs recorded yet.</h2>
-          <p>History appears after next scheduled tracker check touches one of your active entries.</p>
+          <p>
+            History appears after next scheduled tracker check touches one of your active entries.
+          </p>
         </section>
       )}
     </div>

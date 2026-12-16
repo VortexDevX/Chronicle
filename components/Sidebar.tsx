@@ -41,15 +41,11 @@ export const NAV_GROUPS = [
   },
   {
     title: "INSIGHTS",
-    items: [
-      { path: "/analytics", label: "Analytics", icon: BarChart3 },
-    ],
+    items: [{ path: "/analytics", label: "Analytics", icon: BarChart3 }],
   },
   {
     title: "SYSTEM",
-    items: [
-      { path: "/cron-history", label: "Cron history", icon: History },
-    ],
+    items: [{ path: "/cron-history", label: "Cron history", icon: History }],
   },
 ] as const;
 
@@ -68,7 +64,6 @@ export function Sidebar({
   const setAuth = useMediaStore((state) => state.setAuth);
   const openSettings = useMediaStore((state) => state.openSettings);
   const { toast } = useFeedback();
-
 
   const logout = async () => {
     try {
@@ -93,10 +88,19 @@ export function Sidebar({
       aria-label="Sidebar navigation"
     >
       <div className="rail-brand">
-        <Link href="/home" className="rail-brand-link" aria-label={collapsed && !mobileOpen ? "Chronicle home" : "Chronicle The story continues home"} onClick={() => setMobileOpen(false)}>
+        <Link
+          href="/home"
+          className="rail-brand-link"
+          aria-label={
+            collapsed && !mobileOpen ? "Chronicle home" : "Chronicle The story continues home"
+          }
+          onClick={() => setMobileOpen(false)}
+        >
           <Brand compact={collapsed && !mobileOpen} />
         </Link>
-        <span id="navigation-title" className="sr-only">Your Chronicle navigation</span>
+        <span id="navigation-title" className="sr-only">
+          Your Chronicle navigation
+        </span>
 
         <button
           className="rail-close mobile-only"
@@ -167,7 +171,7 @@ export function Sidebar({
         </button>
         <div className="rail-user-card" title={username || "Chronicle user"}>
           <div className="rail-user-avatar">
-            <ProfileAvatar/>
+            <ProfileAvatar />
             <span className="rail-user-dot" />
           </div>
           <span className="rail-user-name">{username || "Chronicle user"}</span>

@@ -51,13 +51,24 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   return (
     <div className="auth-bg">
-      <div className="auth-theme-toggle"><ThemeToggle /></div>
+      <div className="auth-theme-toggle">
+        <ThemeToggle />
+      </div>
       <div className="auth-container">
         <div className="auth-brand">
-          <Link href="/" aria-label="Chronicle The story continues home"><Brand /></Link>
+          <Link href="/" aria-label="Chronicle The story continues home">
+            <Brand />
+          </Link>
         </div>
-        <div className="auth-card-heading"><h1>A fresh start.</h1><p>Choose a new password for your chronicle.</p></div>
-        {!token && <p className="auth-error" role="alert">This reset link is missing or expired. Return to sign in and request a new link.</p>}
+        <div className="auth-card-heading">
+          <h1>A fresh start.</h1>
+          <p>Choose a new password for your chronicle.</p>
+        </div>
+        {!token && (
+          <p className="auth-error" role="alert">
+            This reset link is missing or expired. Return to sign in and request a new link.
+          </p>
+        )}
 
         <form className="auth-form-inner" onSubmit={handleSubmit}>
           <div className="auth-form-group">
@@ -93,11 +104,23 @@ export default function ResetPasswordForm({ token }: { token: string }) {
             </div>
           </div>
 
-          {error && <div className="auth-error" role="alert">{error}</div>}
-          {success && <div className="auth-success" role="status">{success}</div>}
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className="auth-success" role="status">
+              {success}
+            </div>
+          )}
 
           <div className="auth-actions">
-            <button type="button" className="auth-btn btn-ghost" onClick={() => router.push("/login")}>
+            <button
+              type="button"
+              className="auth-btn btn-ghost"
+              onClick={() => router.push("/login")}
+            >
               Back
             </button>
             <button type="submit" className="auth-btn btn-primary" disabled={loading || !token}>

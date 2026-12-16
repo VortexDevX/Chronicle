@@ -1,6 +1,6 @@
 # Chronicle themes
 
-Paper & Lilac pairs warm paper with plum ink. Dusk & Lilac uses deep plum panels and lighter lilac accents. The reader has its own light, dark, night, and AMOLED palettes. Story covers and official character artwork provide the illustrations.
+Paper & Lilac pairs warm paper with plum ink. Dusk & Lilac uses deep plum panels and lighter lilac accents. The reader has its own light, dark, night, and AMOLED palettes. Story covers and original Chronicle editorial SVG plates provide the illustrations.
 
 ## Tokens and ownership
 
@@ -23,7 +23,7 @@ Barlow Condensed supplies headings, Manrope supplies interface copy, and Fira Co
 
 ## Composition
 
-- The public landing page introduces the tracker through a collage of official artwork, feature details, and format links. Authenticated visitors see Home and Library actions.
+- The public landing page introduces the tracker through an original editorial manga spread, feature details, and format links. Authenticated visitors see Home and Library actions.
 - Home pairs a featured story spread and recent queue with weekly activity, unread releases, and a reading log. The featured story can rotate, pause, or shuffle. A failed save restores the exact previous progress.
 - Library supports both cover grids and rows, format tabs, filters, bulk selection, entry editing, and detail dialogs.
 - Shelves use real collection covers. Updates and activity retain readable rows. Analytics colors retain their semantic meaning.
@@ -57,7 +57,7 @@ Settings > Account stores the color theme and interface motion preference on the
 ## Assets and contracts
 
 - `components/Brand.tsx` and `design/brand/chronicle-master.svg` provide the shared mark. Run `npm run icons:export -- --web-only` for browser/PWA assets without touching the ignored native project.
-- `public/artwork/SOURCES.md` records official character and still sources. Each illustration links back to its source. Artwork stays clear of controls and reading text.
+- `components/marketing/StoryScene.tsx` and `components/illustrations/EditorialArt.tsx` render original theme-native SVG plates without external assets or attribution links. Artwork stays clear of controls and reading text.
 - `Dialog` retains native modal semantics, keyboard containment, return focus, scroll locking, and unsaved-edit confirmation.
 - Manual progress changes only on user action. Scrapers still update remote availability separately; decimal progress remains exact.
 

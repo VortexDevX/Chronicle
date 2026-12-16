@@ -1,0 +1,10 @@
+.next
+node_modules
+public
+docs
+package-lock.json
+android-app
+.agents
+coverage
+playwright-report
+test-results

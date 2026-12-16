@@ -1,19 +1,24 @@
 "use client";
 
-import { CharacterArt } from "@/components/illustrations/CharacterArt";
-
-import { useMediaStore } from "@/store/mediaStore";
-import { MediaCard } from "@/components/MediaCard";
-import { Search, Grid2X2, List, RefreshCw, ImageOff, ChevronDown, ChevronUp, CheckSquare, Trash2, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { loadCoverCache } from "@/store/coverCache";
-import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import { RefreshCw } from "lucide-react";
 import { useFeedback } from "@/components/FeedbackProvider";
+import { MediaCard } from "@/components/MediaCard";
+import { EditorialArt } from "@/components/illustrations/EditorialArt";
+import {
+  LibraryBulkBar,
+  LibraryToolbar,
+  MissingMangaDexNotice,
+  type MissingMangaDexEntry,
+} from "@/components/library/LibraryControls";
 import { useMediaList } from "@/hooks/useMediaList";
+import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import { buildMediaListCacheKey, getCachedMediaList } from "@/lib/client/mediaListCache";
+import { loadCoverCache } from "@/store/coverCache";
+import { useMediaStore } from "@/store/mediaStore";
+import type { MediaItem } from "@/types/media";
 
 const LIBRARY_VIEW_KEY = "chronicle:library-view:v1";
-
-type MissingMangaDexEntry = { _id: string; title: string };
 
 export default function LibraryPage() {
   const media = useMediaStore((state) => state.media);
@@ -26,6 +31,10 @@ export default function LibraryPage() {
   const setMedia = useMediaStore((state) => state.setMedia);
   const setActiveRoute = useMediaStore((state) => state.setActiveRoute);
   const openModal = useMediaStore((state) => state.openModal);
+  const updateFilters = useMediaStore((state) => state.updateFilters);
+  const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
+  const removeMediaItems = useMediaStore((state) => state.removeMediaItems);
+  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const { toast, confirm } = useFeedback();
 
   const [search, setSearch] = useState("");
@@ -42,7 +51,6 @@ export default function LibraryPage() {
     items: MissingMangaDexEntry[];
     total: number;
   }>({ items: [], total: 0 });
-  const [showMissingMangaDex, setShowMissingMangaDex] = useState(false);
   const query = useMemo(() => {
     const params = new URLSearchParams({ sort_by: sortBy });
     if (debouncedSearch) params.set("search", debouncedSearch);
@@ -67,6 +75,10 @@ export default function LibraryPage() {
   }, [search]);
 
   useEffect(() => {
+    updateFilters({ search: debouncedSearch, filterType, filterStatus, sortBy });
+  }, [debouncedSearch, filterStatus, filterType, sortBy, updateFilters]);
+
+  useEffect(() => {
     const saved = window.localStorage.getItem(LIBRARY_VIEW_KEY);
     if (saved === "grid" || saved === "list") setViewMode(saved);
   }, []);
@@ -77,8 +89,11 @@ export default function LibraryPage() {
   };
 
   useEffect(() => {
+    const initialKey = buildMediaListCacheKey("sort_by=last_updated", 1, 24);
     setActiveRoute("library");
-    setMedia([], 0, false, true);
+    if (!getCachedMediaList(initialKey)) {
+      setMedia([], 0, false, true);
+    }
     loadCoverCache();
   }, [setActiveRoute, setMedia]);
 
@@ -88,10 +103,9 @@ export default function LibraryPage() {
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ items: MissingMangaDexEntry[]; total: number }>(
-      "/api/media/missing-mangadex",
-      { cache: "no-store" },
-    )
+    apiRequest<{ items: MissingMangaDexEntry[]; total: number }>("/api/media/missing-mangadex", {
+      cache: "no-store",
+    })
       .then((result) => {
         if (active) setMissingMangaDex(result);
       })
@@ -105,28 +119,39 @@ export default function LibraryPage() {
 
   const handleIncrement = async (id: string) => {
     const item = media.find((m) => m._id === id);
-    if (!item || pendingIds.has(id)) throw new Error("This entry cannot be updated yet. Try again.");
-    setPendingIds(prev => new Set(prev).add(id));
+    if (!item || pendingIds.has(id))
+      throw new Error("This entry cannot be updated yet. Try again.");
+    const nextProgress =
+      item.progress_total > 0
+        ? Math.min(item.progress_total, Math.round((item.progress_current + 1) * 1000) / 1000)
+        : Math.round((item.progress_current + 1) * 1000) / 1000;
+    if (nextProgress === item.progress_current) {
+      toast(`${item.title} is already complete`, "info");
+      return;
+    }
+
+    const storeState = useMediaStore.getState();
+    const snapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+
+    setPendingIds((prev) => new Set(prev).add(id));
+    patchMediaItem(id, { progress_current: nextProgress });
     try {
-      const nextProgress = item.progress_total > 0
-        ? Math.min(item.progress_total, item.progress_current + 1)
-        : item.progress_current + 1;
-      if (nextProgress === item.progress_current) {
-        toast(`${item.title} is already complete`, "info");
-        return;
-      }
-      await apiRequest(`/api/media?id=${id}`, {
+      const updated = await apiRequest<MediaItem>(`/api/media?id=${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ progress_current: nextProgress }),
       });
-      fetchMedia(1, true);
+      patchMediaItem(id, updated);
     } catch (err) {
+      restoreMediaSnapshot(snapshot);
       toast(getErrorMessage(err, "Progress update failed"), "error");
       throw err;
-    }
-    finally {
-      setPendingIds(prev => {
+    } finally {
+      setPendingIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
@@ -145,16 +170,32 @@ export default function LibraryPage() {
       danger: true,
     });
     if (!approved) return;
-    setPendingIds(prev => new Set(prev).add(id));
+
+    const storeState = useMediaStore.getState();
+    const snapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+    const prevSelectedIds = new Set(selectedIds);
+
+    setPendingIds((prev) => new Set(prev).add(id));
+    removeMediaItems([id]);
+    setSelectedIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
     try {
       await apiRequest(`/api/media?id=${id}`, { method: "DELETE" });
       toast("Entry deleted", "success");
-      fetchMedia(1, true);
     } catch (err) {
+      restoreMediaSnapshot(snapshot);
+      setSelectedIds(prevSelectedIds);
       toast(getErrorMessage(err, "Delete failed"), "error");
-    }
-    finally {
-      setPendingIds(prev => {
+    } finally {
+      setPendingIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
@@ -169,11 +210,8 @@ export default function LibraryPage() {
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -187,7 +225,8 @@ export default function LibraryPage() {
   };
 
   const handleBulkDelete = async () => {
-    const count = selectedIds.size;
+    const ids = Array.from(selectedIds);
+    const count = ids.length;
     if (count === 0 || isDeletingBulk) return;
 
     const approved = await confirm({
@@ -198,18 +237,32 @@ export default function LibraryPage() {
     });
     if (!approved) return;
 
+    const storeState = useMediaStore.getState();
+    const snapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+    const prevSelectedIds = new Set(selectedIds);
+
     setIsDeletingBulk(true);
+    removeMediaItems(ids);
+    setIsSelectMode(false);
+    setSelectedIds(new Set());
     try {
       const res = await apiRequest<{ deleted: number }>("/api/media?bulk_delete=1", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: Array.from(selectedIds) }),
+        body: JSON.stringify({ ids }),
       });
-      toast(`Deleted ${res.deleted ?? count} ${res.deleted === 1 ? "entry" : "entries"}`, "success");
-      setIsSelectMode(false);
-      setSelectedIds(new Set());
-      fetchMedia(1, true);
+      toast(
+        `Deleted ${res.deleted ?? count} ${res.deleted === 1 ? "entry" : "entries"}`,
+        "success",
+      );
     } catch (err) {
+      restoreMediaSnapshot(snapshot);
+      setSelectedIds(prevSelectedIds);
+      setIsSelectMode(true);
       toast(getErrorMessage(err, "Bulk delete failed"), "error");
     } finally {
       setIsDeletingBulk(false);
@@ -223,145 +276,68 @@ export default function LibraryPage() {
   const searchPending = search !== debouncedSearch;
   const isRefining = (loading && media.length > 0 && !loadingMore) || searchPending;
   const hasFilters = Boolean(search || filterType || filterStatus);
-  const resetFilters = () => { setSearch(""); setDebouncedSearch(""); setFilterType(""); setFilterStatus(""); };
+  const resetFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setFilterType("");
+    setFilterStatus("");
+  };
 
   return (
     <>
-      <div className="page-intro library-intro"><div><span className="section-eyebrow">Your personal collection</span><h2>Library<span className="title-stop">.</span></h2></div><p>Watch. Read. Keep your place.</p></div>
-      {missingMangaDex.total > 0 && (
-        <aside className="cover-audit-notice" role="status">
-          <div className="cover-audit-copy">
-            <ImageOff size={18} aria-hidden="true" />
-            <p>
-              <strong>
-                {missingMangaDex.total} Manhwa {missingMangaDex.total === 1 ? "entry is" : "entries are"} missing a MangaDex ID.
-              </strong>
-              <span>We’ll search MangaDex by title for covers; adding an ID makes matching exact.</span>
-            </p>
-          </div>
-          <button
-            className="cover-audit-toggle"
-            onClick={() => setShowMissingMangaDex((shown) => !shown)}
-            aria-expanded={showMissingMangaDex}
-          >
-            {showMissingMangaDex ? "Hide entries" : "View entries"}
-            {showMissingMangaDex ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-          {showMissingMangaDex && (
-            <ul className="cover-audit-list">
-              {missingMangaDex.items.map((item) => (
-                <li key={item._id}>
-                  <button
-                    onClick={() => {
-                      setFilterType("Manhwa");
-                      setFilterStatus("");
-                      setSearch(item.title);
-                      setShowMissingMangaDex(false);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    title={`Find ${item.title} in your library`}
-                  >
-                    {item.title}
-                  </button>
-                </li>
-              ))}
-              {missingMangaDex.total > missingMangaDex.items.length && (
-                <li className="cover-audit-overflow">
-                  And {missingMangaDex.total - missingMangaDex.items.length} more entries
-                </li>
-              )}
-            </ul>
-          )}
-        </aside>
-      )}
-      <div className="library-toolbar">
-        <div className="catalogue-formats" role="group" aria-label="Browse by format">
-          {["", "Anime", "Manhwa", "Donghua", "Light Novel"].map((format) => <button key={format} aria-pressed={filterType === format} onClick={() => setFilterType(format)}>{format || "All formats"}</button>)}
+      <div className="page-intro library-intro">
+        <div>
+          <span className="section-eyebrow">Your personal collection</span>
+          <h2>
+            Library<span className="title-stop">.</span>
+          </h2>
         </div>
-        <div className="library-search-row">
-          <div className="search-wrapper" data-loading={searchPending ? "true" : "false"}>
-            <Search size={18} className="search-icon" />
-            <input type="search" aria-label="Search your library" placeholder="Find your next chapter…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            {searchPending && <span className="search-loading-dot" aria-hidden="true" />}
-          </div>
-          <details className="library-filter-disclosure">
-            <summary><SlidersHorizontal size={17} /> Filters{(filterType || filterStatus) && <span className="filter-active-dot" />}</summary>
-            <div className="library-filter-panel">
-              <label>Format<select aria-label="Format" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-                <option value="">All formats</option><option>Anime</option><option>Manhwa</option><option>Donghua</option><option>Light Novel</option>
-              </select></label>
-              <label>Status<select aria-label="Status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-                <option value="">All statuses</option><option>Active</option><option>Planned</option><option>On Hold</option><option>Completed</option><option>Dropped</option>
-              </select></label>
-              <label>Sort by<select aria-label="Sort by" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                <option value="last_updated">Recent activity</option><option value="title">Alphabetical</option><option value="rating">Top rated</option><option value="progress">Highest progress</option>
-              </select></label>
-            </div>
-          </details>
-        </div>
-        {(filterType || filterStatus) && <div className="active-filter-chips">
-          {filterType && <button onClick={() => setFilterType("")}>{filterType}<X size={13} /><span className="sr-only">Remove format filter</span></button>}
-          {filterStatus && <button onClick={() => setFilterStatus("")}>{filterStatus}<X size={13} /><span className="sr-only">Remove status filter</span></button>}
-        </div>}
-        <div className="library-action-row">
-          <span className="collection-count" role="status">{loading && !media.length ? "Opening your collection…" : `${total} ${total === 1 ? "story" : "stories"}${hasFilters ? " found" : " in your library"}`}</span>
-          <div className="library-view-actions">
-            <div className="view-toggle" role="group" aria-label="Library view">
-              <button className={viewMode === "grid" ? "is-active" : ""} onClick={() => updateViewMode("grid")} aria-label="Grid view" aria-pressed={viewMode === "grid"}><Grid2X2 size={18} /></button>
-              <button className={viewMode === "list" ? "is-active" : ""} onClick={() => updateViewMode("list")} aria-label="List view" aria-pressed={viewMode === "list"}><List size={18} /></button>
-            </div>
-            {media.length > 0 && <button type="button" className={`library-select-toggle ${isSelectMode ? "is-active" : ""}`} onClick={() => { setIsSelectMode((prev) => !prev); setSelectedIds(new Set()); }}
-              aria-label={isSelectMode ? "Cancel selection" : "Select multiple entries"} aria-pressed={isSelectMode}>
-              <CheckSquare size={16} /><span>{isSelectMode ? "Cancel" : "Select"}</span>
-            </button>}
-          </div>
-        </div>
+        <p>Watch. Read. Keep your place.</p>
       </div>
+      <MissingMangaDexNotice
+        missingMangaDex={missingMangaDex}
+        onSelectTitle={(title) => {
+          setFilterType("Manhwa");
+          setFilterStatus("");
+          setSearch(title);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+      <LibraryToolbar
+        search={search}
+        searchPending={searchPending}
+        filterType={filterType}
+        filterStatus={filterStatus}
+        sortBy={sortBy}
+        loading={loading}
+        mediaCount={media.length}
+        total={total}
+        hasFilters={hasFilters}
+        viewMode={viewMode}
+        isSelectMode={isSelectMode}
+        onSearchChange={setSearch}
+        onFilterTypeChange={setFilterType}
+        onFilterStatusChange={setFilterStatus}
+        onSortByChange={setSortBy}
+        onViewModeChange={updateViewMode}
+        onToggleSelectMode={() => {
+          setIsSelectMode((prev) => !prev);
+          setSelectedIds(new Set());
+        }}
+      />
 
       {isSelectMode && uniqueMedia.length > 0 && (
-        <div className="library-bulk-bar" role="toolbar" aria-label="Bulk actions">
-          <div className="library-bulk-info">
-            <span className="library-bulk-count">
-              <strong>{selectedIds.size}</strong> of {uniqueMedia.length} shown selected
-            </span>
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={handleSelectAllToggle}
-            >
-              {selectedIds.size === uniqueMedia.length ? "Deselect shown" : "Select shown"}
-            </button>
-          </div>
-          <div className="library-bulk-actions">
-            <button
-              type="button"
-              className="btn-danger btn-sm"
-              disabled={selectedIds.size === 0 || isDeletingBulk}
-              onClick={handleBulkDelete}
-            >
-              {isDeletingBulk ? (
-                <>
-                  <span className="spinner" /> Deleting...
-                </>
-              ) : (
-                <>
-                  <Trash2 size={15} /> Delete {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => {
-                setIsSelectMode(false);
-                setSelectedIds(new Set());
-              }}
-              disabled={isDeletingBulk}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        <LibraryBulkBar
+          selectedCount={selectedIds.size}
+          shownCount={uniqueMedia.length}
+          isDeletingBulk={isDeletingBulk}
+          onToggleSelectAll={handleSelectAllToggle}
+          onBulkDelete={handleBulkDelete}
+          onCancelSelect={() => {
+            setIsSelectMode(false);
+            setSelectedIds(new Set());
+          }}
+        />
       )}
 
       {isRefining && (
@@ -369,18 +345,25 @@ export default function LibraryPage() {
           <span className="spinner" /> Updating results...
         </div>
       )}
-      {loadError && media.length > 0 && <div className="partial-notice" role="alert"><span>{loadError}. Showing previous results.</span><button onClick={() => fetchMedia(1, true)}>Retry</button></div>}
+      {loadError && media.length > 0 && (
+        <div className="partial-notice" role="alert">
+          <span>{loadError}. Showing previous results.</span>
+          <button onClick={() => fetchMedia(1, true)}>Retry</button>
+        </div>
+      )}
 
       {loadError && media.length === 0 ? (
         <div className="state-panel state-error">
           <RefreshCw size={22} />
           <h2>Library unavailable.</h2>
           <p>{loadError}</p>
-          <button className="btn-primary" onClick={() => fetchMedia(1, true)}>Try again</button>
+          <button className="btn-primary" onClick={() => fetchMedia(1, true)}>
+            Try again
+          </button>
         </div>
       ) : loading && media.length === 0 ? (
         <div className="grid media-grid">
-          {[1,2,3,4,5,6].map(i => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div key={i} className="skeleton-card">
               <div className="skel-poster skeleton" />
               <div className="skel-body">
@@ -400,10 +383,19 @@ export default function LibraryPage() {
         </div>
       ) : media.length === 0 ? (
         <div className="empty-state">
-          <CharacterArt character="fern" />
+          <EditorialArt motif="shelf" />
           <h3>{hasFilters ? "No matching stories" : "Your first chapter starts here."}</h3>
-          <p>{hasFilters ? "Try another title or clear your filters." : "Add an anime, manhwa, donghua, or novel to start your collection."}</p>
-          <button className="btn-primary" onClick={hasFilters ? resetFilters : () => openModal(null)}>{hasFilters ? "Clear search & filters" : "Add your first story"}</button>
+          <p>
+            {hasFilters
+              ? "Try another title or clear your filters."
+              : "Add an anime, manhwa, donghua, or novel to start your collection."}
+          </p>
+          <button
+            className="btn-primary"
+            onClick={hasFilters ? resetFilters : () => openModal(null)}
+          >
+            {hasFilters ? "Clear search & filters" : "Add your first story"}
+          </button>
         </div>
       ) : (
         <div className={viewMode === "grid" ? "grid media-grid" : "library-media-list"}>
@@ -427,11 +419,16 @@ export default function LibraryPage() {
       {hasMore && (
         <div className="load-more-wrap">
           <button className="btn-ghost" onClick={handleLoadMore} disabled={loading}>
-            {loading ? <><span className="spinner" /> Loading...</> : "Load more"}
+            {loading ? (
+              <>
+                <span className="spinner" /> Loading...
+              </>
+            ) : (
+              "Load more"
+            )}
           </button>
         </div>
       )}
-      
     </>
   );
 }

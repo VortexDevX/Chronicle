@@ -97,9 +97,7 @@ export function MediaArtwork({
           }}
         />
       )}
-      {showPlaceholder && (
-        <span>{media.title.slice(0, 1).toUpperCase()}</span>
-      )}
+      {showPlaceholder && <span>{media.title.slice(0, 1).toUpperCase()}</span>}
     </span>
   );
 }

@@ -81,13 +81,18 @@ export function TopBar({
   const openSettings = useMediaStore((state) => state.openSettings);
   const username = useMediaStore((state) => state.username);
 
-  const routeInfo = ROUTE_CONFIG[pathname] || (pathname.startsWith("/novels/") ? { eyebrow: "The reading room", title: "Novel details", icon: BookOpen } : pathname.startsWith("/admin/novels/") ? { eyebrow: "The publishing desk", title: "Upload novel", icon: BookOpen } : {
-    eyebrow: "Chronicle",
-    title: "Workspace",
-    icon: Home,
-  });
+  const routeInfo =
+    ROUTE_CONFIG[pathname] ||
+    (pathname.startsWith("/novels/")
+      ? { eyebrow: "The reading room", title: "Novel details", icon: BookOpen }
+      : pathname.startsWith("/admin/novels/")
+        ? { eyebrow: "The publishing desk", title: "Upload novel", icon: BookOpen }
+        : {
+            eyebrow: "Chronicle",
+            title: "Workspace",
+            icon: Home,
+          });
   const RouteIcon = routeInfo.icon;
-
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -125,7 +130,9 @@ export function TopBar({
         )}
 
         <div className="topbar-context-badge">
-          <span className="topbar-brand-mark"><Brand compact /></span>
+          <span className="topbar-brand-mark">
+            <Brand compact />
+          </span>
           <div className="topbar-route-icon-box">
             <RouteIcon size={18} />
           </div>
@@ -154,7 +161,9 @@ export function TopBar({
           title={username ? `${username} (Settings)` : "Chronicle Profile"}
           aria-label="Open profile settings"
         >
-          <div className="topbar-avatar"><ProfileAvatar/></div>
+          <div className="topbar-avatar">
+            <ProfileAvatar />
+          </div>
           <span className="topbar-user-status-dot" />
         </button>
       </div>

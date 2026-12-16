@@ -2,19 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BellRing,
-  BookOpen,
-  Home,
-  Layers3,
-  Menu,
-} from "lucide-react";
+import { BellRing, BookOpen, Home, Layers3, Menu } from "lucide-react";
 
-export function MobileBottomNav({
-  onOpenMobileMenu,
-}: {
-  onOpenMobileMenu: () => void;
-}) {
+export function MobileBottomNav({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
   const pathname = usePathname();
 
   const navLinks = [

@@ -6,8 +6,17 @@ import { useEffect, useState, useCallback } from "react";
 import { ActivityPayload, MediaItem } from "@/types/media";
 import { PageLoader } from "@/components/PageLoader";
 import {
-  TrendingUp, Award, Star, Clock, BarChart2, PieChart,
-  Activity, Tv, BookOpen, Film, BookMarked,
+  TrendingUp,
+  Award,
+  Star,
+  Clock,
+  BarChart2,
+  PieChart,
+  Activity,
+  Tv,
+  BookOpen,
+  Film,
+  BookMarked,
   RefreshCw,
 } from "lucide-react";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
@@ -26,24 +35,24 @@ type AnalyticsData = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  "Active": "var(--cyan)",
-  "Completed": "var(--green)",
-  "Planned": "var(--amber)",
+  Active: "var(--cyan)",
+  Completed: "var(--green)",
+  Planned: "var(--amber)",
   "On Hold": "var(--blue, #60a5fa)",
-  "Dropped": "var(--red)",
+  Dropped: "var(--red)",
 };
 
 const TYPE_COLORS: Record<string, string> = {
-  "Anime": "var(--cyan)",
-  "Manhwa": "var(--green)",
-  "Donghua": "var(--amber)",
+  Anime: "var(--cyan)",
+  Manhwa: "var(--green)",
+  Donghua: "var(--amber)",
   "Light Novel": "var(--violet)",
 };
 
 const TYPE_ICON_MAP: Record<string, React.ElementType> = {
-  "Anime": Tv,
-  "Manhwa": BookOpen,
-  "Donghua": Film,
+  Anime: Tv,
+  Manhwa: BookOpen,
+  Donghua: Film,
   "Light Novel": BookMarked,
 };
 
@@ -74,8 +83,9 @@ export default function AnalyticsPage() {
       }
     } catch (err) {
       setError(getErrorMessage(err, "Analytics could not load"));
+    } finally {
+      setLoading(false);
     }
-    finally { setLoading(false); }
   }, []);
 
   useEffect(() => {
@@ -93,7 +103,9 @@ export default function AnalyticsPage() {
         <RefreshCw size={22} />
         <h2>Analytics unavailable.</h2>
         <p>{error}</p>
-        <button className="btn-primary" onClick={fetchAnalytics}>Try again</button>
+        <button className="btn-primary" onClick={fetchAnalytics}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -118,7 +130,8 @@ export default function AnalyticsPage() {
           <h2>Your collection, in perspective.</h2>
         </div>
         <span className="analytics-page-summary">
-          {data.total} entries · {data.ratedCount} rated · {data.completionRate.toFixed(0)}% complete
+          {data.total} entries · {data.ratedCount} rated · {data.completionRate.toFixed(0)}%
+          complete
         </span>
       </div>
 
@@ -150,7 +163,9 @@ export default function AnalyticsPage() {
             </div>
             <span className="analytics-hero-kicker">Taste</span>
           </div>
-          <span className="analytics-hero-value">{data.ratedCount > 0 ? data.avgRating.toFixed(1) : "—"}</span>
+          <span className="analytics-hero-value">
+            {data.ratedCount > 0 ? data.avgRating.toFixed(1) : "—"}
+          </span>
           <span className="analytics-hero-label">Avg Rating ({data.ratedCount} rated)</span>
         </div>
         <div className="analytics-hero-card">
@@ -160,9 +175,18 @@ export default function AnalyticsPage() {
             </div>
             <span className="analytics-hero-kicker">Progress</span>
           </div>
-          <span className="analytics-hero-value analytics-progress-value">{((data.progressByType?.Anime || 0) + (data.progressByType?.Donghua || 0)).toLocaleString(undefined, { maximumFractionDigits: 10 })}</span>
+          <span className="analytics-hero-value analytics-progress-value">
+            {(
+              (data.progressByType?.Anime || 0) + (data.progressByType?.Donghua || 0)
+            ).toLocaleString(undefined, { maximumFractionDigits: 10 })}
+          </span>
           <span className="analytics-hero-label">Episodes logged</span>
-          <span className="analytics-hero-label analytics-reading-total">{((data.progressByType?.Manhwa || 0) + (data.progressByType?.["Light Novel"] || 0)).toLocaleString(undefined, { maximumFractionDigits: 10 })} chapters logged</span>
+          <span className="analytics-hero-label analytics-reading-total">
+            {(
+              (data.progressByType?.Manhwa || 0) + (data.progressByType?.["Light Novel"] || 0)
+            ).toLocaleString(undefined, { maximumFractionDigits: 10 })}{" "}
+            chapters logged
+          </span>
         </div>
       </div>
 
@@ -175,7 +199,11 @@ export default function AnalyticsPage() {
           {activity?.days.map((day) => (
             <div key={day.date}>
               <i data-active={day.events > 0 ? "true" : "false"} />
-              <span>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en", { weekday: "short" }).charAt(0)}</span>
+              <span>
+                {new Date(`${day.date}T12:00:00Z`)
+                  .toLocaleDateString("en", { weekday: "short" })
+                  .charAt(0)}
+              </span>
               <small>{day.events ? `${day.units} units` : "Rest"}</small>
             </div>
           ))}
@@ -198,7 +226,10 @@ export default function AnalyticsPage() {
             {Object.entries(data.byStatus).map(([status, count]) => (
               <div key={status} className="analytics-bar-row">
                 <div className="analytics-bar-label">
-                  <span className="analytics-bar-dot" style={{ background: STATUS_COLORS[status] || "var(--text-secondary)" }} />
+                  <span
+                    className="analytics-bar-dot"
+                    style={{ background: STATUS_COLORS[status] || "var(--text-secondary)" }}
+                  />
                   <span>{status}</span>
                 </div>
                 <div className="analytics-bar-track">
@@ -219,10 +250,14 @@ export default function AnalyticsPage() {
               count > 0 ? (
                 <div
                   key={status}
-                  style={{ flex: count, background: STATUS_COLORS[status] || "var(--text-secondary)", minWidth: 4 }}
+                  style={{
+                    flex: count,
+                    background: STATUS_COLORS[status] || "var(--text-secondary)",
+                    minWidth: 4,
+                  }}
                   title={`${status}: ${count}`}
                 />
-              ) : null
+              ) : null,
             )}
           </div>
         </div>
@@ -241,7 +276,10 @@ export default function AnalyticsPage() {
               return (
                 <div key={type} className="analytics-bar-row">
                   <div className="analytics-bar-label">
-                    <TypeIcon size={14} style={{ color: TYPE_COLORS[type] || "var(--text-secondary)", flexShrink: 0 }} />
+                    <TypeIcon
+                      size={14}
+                      style={{ color: TYPE_COLORS[type] || "var(--text-secondary)", flexShrink: 0 }}
+                    />
                     <span>{type}</span>
                   </div>
                   <div className="analytics-bar-track">
@@ -263,10 +301,14 @@ export default function AnalyticsPage() {
               count > 0 ? (
                 <div
                   key={type}
-                  style={{ flex: count, background: TYPE_COLORS[type] || "var(--text-secondary)", minWidth: 4 }}
+                  style={{
+                    flex: count,
+                    background: TYPE_COLORS[type] || "var(--text-secondary)",
+                    minWidth: 4,
+                  }}
                   title={`${type}: ${count}`}
                 />
-              ) : null
+              ) : null,
             )}
           </div>
         </div>
@@ -279,7 +321,9 @@ export default function AnalyticsPage() {
             </div>
           </div>
           {data.topRated.length === 0 ? (
-            <p className="analytics-muted">No rated entries yet. Add ratings to your entries to see them here.</p>
+            <p className="analytics-muted">
+              No rated entries yet. Add ratings to your entries to see them here.
+            </p>
           ) : (
             <div className="analytics-list">
               {data.topRated.map((m, i) => (

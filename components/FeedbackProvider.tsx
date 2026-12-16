@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, Info, X } from "lucide-react";
 import { Dialog } from "@/components/Dialog";
 
@@ -36,10 +29,11 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((message: string, tone: ToastTone = "info") => {
     const id = nextId.current++;
     setToasts((current) => [...current, { id, message, tone }].slice(-4));
-    if (tone !== "error") window.setTimeout(
-      () => setToasts((current) => current.filter((item) => item.id !== id)),
-      4200,
-    );
+    if (tone !== "error")
+      window.setTimeout(
+        () => setToasts((current) => current.filter((item) => item.id !== id)),
+        4200,
+      );
   }, []);
 
   const confirm = useCallback(
@@ -63,20 +57,14 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
       <div className="toast-stack" aria-live="polite" aria-atomic="true">
         {toasts.map((item) => {
           const Icon =
-            item.tone === "success"
-              ? Check
-              : item.tone === "error"
-                ? AlertTriangle
-                : Info;
+            item.tone === "success" ? Check : item.tone === "error" ? AlertTriangle : Info;
           return (
             <div className="product-toast" data-tone={item.tone} key={item.id}>
               <Icon size={17} />
               <span>{item.message}</span>
               <button
                 onClick={() =>
-                  setToasts((current) =>
-                    current.filter((candidate) => candidate.id !== item.id),
-                  )
+                  setToasts((current) => current.filter((candidate) => candidate.id !== item.id))
                 }
                 aria-label="Dismiss notification"
               >
@@ -88,10 +76,13 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
         })}
       </div>
       {confirmation && (
-        <Dialog labelledBy="confirm-title" onClose={() => closeConfirmation(false)} className="product-confirm-dialog" role="alertdialog">
-          <section
-            className="product-confirm"
-          >
+        <Dialog
+          labelledBy="confirm-title"
+          onClose={() => closeConfirmation(false)}
+          className="product-confirm-dialog"
+          role="alertdialog"
+        >
+          <section className="product-confirm">
             <span className="product-confirm-icon">
               <AlertTriangle size={21} />
             </span>

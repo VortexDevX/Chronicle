@@ -35,14 +35,19 @@ export default function NovelUpload() {
     if (!files?.length) return;
     setNotice(null);
     try {
-      const list = Array.from(files).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-      if (list.some((file) => !/\.(txt|md)$/i.test(file.name))) throw new Error("Choose TXT or Markdown files.");
+      const list = Array.from(files).sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
+      );
+      if (list.some((file) => !/\.(txt|md)$/i.test(file.name)))
+        throw new Error("Choose TXT or Markdown files.");
 
       let nextChapters: ChapterUpload[];
       if (split) {
-        if (list[0].size > 50 * 1024 * 1024) throw new Error("Whole-book file must be under 50 MiB.");
+        if (list[0].size > 50 * 1024 * 1024)
+          throw new Error("Whole-book file must be under 50 MiB.");
         const parsed = parseChaptersFromText(await list[0].text());
-        if (!parsed.length) throw new Error("No chapter headings found. Use individual chapter files instead.");
+        if (!parsed.length)
+          throw new Error("No chapter headings found. Use individual chapter files instead.");
         nextChapters = parsed.map((chapter, index) => ({
           file: new File([chapter.content], `chapter-${index + 1}.txt`, { type: "text/plain" }),
           title: chapter.title,
@@ -90,21 +95,34 @@ export default function NovelUpload() {
     setResult("");
     try {
       if (!chapters.length) throw new Error("Choose chapters first.");
-      if (chapters.some((chapter) => chapter.file.size > 3 * 1024 * 1024 || chapter.file.size === 0)) throw new Error("Each chapter must contain text and be at most 3 MiB.");
+      if (
+        chapters.some((chapter) => chapter.file.size > 3 * 1024 * 1024 || chapter.file.size === 0)
+      )
+        throw new Error("Each chapter must contain text and be at most 3 MiB.");
       if (cover && cover.size > 3 * 1024 * 1024) throw new Error("Cover must be at most 3 MiB.");
-      const prepared = await prepareNovel({
-        title,
-        author,
-        description,
-        genres: genres.split(",").map((genre) => genre.trim()).filter(Boolean),
-        status,
-      }, cover);
+      const prepared = await prepareNovel(
+        {
+          title,
+          author,
+          description,
+          genres: genres
+            .split(",")
+            .map((genre) => genre.trim())
+            .filter(Boolean),
+          status,
+        },
+        cover,
+      );
       if (!prepared.slug) throw new Error("Upload could not start.");
       await uploadChapters(
         prepared.slug,
         chapters.map((chapter) => chapter.file),
         Object.fromEntries(chapters.map((chapter, index) => [index + 1, chapter.title])),
-        (done, total) => setNotice({ text: `Uploading and verifying ${done} of ${total} chapters…`, tone: "progress" }),
+        (done, total) =>
+          setNotice({
+            text: `Uploading and verifying ${done} of ${total} chapters…`,
+            tone: "progress",
+          }),
       );
       setNotice({ text: "Novel published.", tone: "success" });
       setResult(prepared.slug);
@@ -117,31 +135,109 @@ export default function NovelUpload() {
 
   return (
     <section className="novels-page">
-      <div className="page-intro"><div><span className="section-eyebrow">Archive administration</span><h2>Add a story.</h2><p>Import chapter files or split a complete book. Review before publishing.</p></div></div>
+      <div className="page-intro">
+        <div>
+          <span className="section-eyebrow">Archive administration</span>
+          <h2>Add a story.</h2>
+          <p>Import chapter files or split a complete book. Review before publishing.</p>
+        </div>
+      </div>
       <form onSubmit={upload} className="novel-upload">
         <fieldset disabled={busy}>
           <div className="novel-form-grid">
-            <label>Title<input required maxLength={250} value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-            <label>Author<input required maxLength={250} value={author} onChange={(event) => setAuthor(event.target.value)} /></label>
-            <label>Publication status<select value={status} onChange={(event) => setStatus(event.target.value)}>{["ongoing", "completed", "hiatus"].map((value) => <option key={value}>{value}</option>)}</select></label>
-            <label>Genres, separated by commas<input value={genres} onChange={(event) => setGenres(event.target.value)} /></label>
+            <label>
+              Title
+              <input
+                required
+                maxLength={250}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label>
+              Author
+              <input
+                required
+                maxLength={250}
+                value={author}
+                onChange={(event) => setAuthor(event.target.value)}
+              />
+            </label>
+            <label>
+              Publication status
+              <select value={status} onChange={(event) => setStatus(event.target.value)}>
+                {["ongoing", "completed", "hiatus"].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Genres, separated by commas
+              <input value={genres} onChange={(event) => setGenres(event.target.value)} />
+            </label>
           </div>
-          <label>Description<textarea maxLength={20000} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-          <label>Cover (JPEG, PNG or WebP; 3 MiB maximum)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setCover(event.target.files?.[0] || null)} /></label>
+          <label>
+            Description
+            <textarea
+              maxLength={20000}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </label>
+          <label>
+            Cover (JPEG, PNG or WebP; 3 MiB maximum)
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => setCover(event.target.files?.[0] || null)}
+            />
+          </label>
           <div className="novel-form-grid">
-            <label>Individual chapters<input type="file" multiple accept=".txt,.md" onChange={(event) => void filesSelected(event.target.files, false)} /></label>
-            <label>Or split a complete book<input type="file" accept=".txt,.md" onChange={(event) => void filesSelected(event.target.files, true)} /></label>
+            <label>
+              Individual chapters
+              <input
+                type="file"
+                multiple
+                accept=".txt,.md"
+                onChange={(event) => void filesSelected(event.target.files, false)}
+              />
+            </label>
+            <label>
+              Or split a complete book
+              <input
+                type="file"
+                accept=".txt,.md"
+                onChange={(event) => void filesSelected(event.target.files, true)}
+              />
+            </label>
           </div>
           <div className="titles-file-upload">
             <label className="titles-file-heading" htmlFor="novel-titles-file">
-              <span><FileText aria-hidden="true" />Chapter titles (optional)</span>
+              <span>
+                <FileText aria-hidden="true" />
+                Chapter titles (optional)
+              </span>
               <small>Use Nocturne&apos;s titles.txt format: Chapter X: Title</small>
             </label>
-            <input ref={titlesInputRef} id="novel-titles-file" type="file" accept=".txt,text/plain" onChange={(event) => void titlesSelected(event.target.files?.[0])} />
+            <input
+              ref={titlesInputRef}
+              id="novel-titles-file"
+              type="file"
+              accept=".txt,text/plain"
+              onChange={(event) => void titlesSelected(event.target.files?.[0])}
+            />
             {titlesFile && (
               <div className="titles-file-loaded">
-                <span><FileText aria-hidden="true" /><span><strong>{titlesFile.name}</strong><small>{titlesMap.size} titles loaded and assigned</small></span></span>
-                <button type="button" onClick={removeTitlesFile} aria-label="Remove titles file"><Trash2 aria-hidden="true" /></button>
+                <span>
+                  <FileText aria-hidden="true" />
+                  <span>
+                    <strong>{titlesFile.name}</strong>
+                    <small>{titlesMap.size} titles loaded and assigned</small>
+                  </span>
+                </span>
+                <button type="button" onClick={removeTitlesFile} aria-label="Remove titles file">
+                  <Trash2 aria-hidden="true" />
+                </button>
               </div>
             )}
           </div>
@@ -150,17 +246,42 @@ export default function NovelUpload() {
               <summary>{chapters.length} chapters · review titles and order</summary>
               <div className="upload-chapter-list">
                 {chapters.map((chapter, index) => (
-                  <label key={`${chapter.file.name}-${index}`}>Chapter {index + 1}<input required maxLength={500} value={chapter.title} onChange={(event) => setChapters((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, title: event.target.value } : row))} /></label>
+                  <label key={`${chapter.file.name}-${index}`}>
+                    Chapter {index + 1}
+                    <input
+                      required
+                      maxLength={500}
+                      value={chapter.title}
+                      onChange={(event) =>
+                        setChapters((rows) =>
+                          rows.map((row, rowIndex) =>
+                            rowIndex === index ? { ...row, title: event.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
                 ))}
               </div>
             </details>
           )}
-          <button className="novel-button" type="submit" disabled={!chapters.length}>{busy ? "Publishing…" : "Publish novel"}</button>
+          <button className="novel-button" type="submit" disabled={!chapters.length}>
+            {busy ? "Publishing…" : "Publish novel"}
+          </button>
         </fieldset>
       </form>
       {notice && (
-        <div className={`upload-status is-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
-          {notice.tone === "success" ? <CheckCircle2 aria-hidden="true" /> : notice.tone === "error" ? <AlertCircle aria-hidden="true" /> : <LoaderCircle className="spin" aria-hidden="true" />}
+        <div
+          className={`upload-status is-${notice.tone}`}
+          role={notice.tone === "error" ? "alert" : "status"}
+        >
+          {notice.tone === "success" ? (
+            <CheckCircle2 aria-hidden="true" />
+          ) : notice.tone === "error" ? (
+            <AlertCircle aria-hidden="true" />
+          ) : (
+            <LoaderCircle className="spin" aria-hidden="true" />
+          )}
           <span>{notice.text}</span>
         </div>
       )}

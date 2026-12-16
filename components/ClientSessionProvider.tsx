@@ -59,10 +59,16 @@ export default function ClientSessionProvider({ children }: { children: React.Re
 
   useEffect(() => {
     if (authStatus !== "authenticated") return;
-    const warm = () => { void loadShelfPicker().catch(() => {}); };
-    const changed = () => { clearShelfPicker(); warm(); };
-    warm(); window.addEventListener("chronicle-shelves-changed",changed);
-    return () => window.removeEventListener("chronicle-shelves-changed",changed);
+    const warm = () => {
+      void loadShelfPicker().catch(() => {});
+    };
+    const changed = () => {
+      clearShelfPicker();
+      warm();
+    };
+    warm();
+    window.addEventListener("chronicle-shelves-changed", changed);
+    return () => window.removeEventListener("chronicle-shelves-changed", changed);
   }, [authStatus]);
 
   if (authStatus === "loading") {
@@ -79,15 +85,30 @@ export default function ClientSessionProvider({ children }: { children: React.Re
   const isDashboard = pathname !== "/login" && pathname !== "/register";
 
   if (!isDashboard) return <>{children}</>;
-  if (pathname.startsWith("/read/")) return <FeedbackProvider><main id="main-content">{children}</main></FeedbackProvider>;
+  if (pathname.startsWith("/read/"))
+    return (
+      <FeedbackProvider>
+        <main id="main-content">{children}</main>
+      </FeedbackProvider>
+    );
 
   return (
     <FeedbackProvider>
-      <a className="skip-to-content" href="#main-content">Skip to content</a>
+      <a className="skip-to-content" href="#main-content">
+        Skip to content
+      </a>
       <div className={`shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-        {mobileOpen ? <Dialog labelledBy="navigation-title" onClose={() => setMobileOpen(false)} className="navigation-dialog">
-          <Sidebar mobileOpen setMobileOpen={setMobileOpen} collapsed={false} />
-        </Dialog> : <Sidebar mobileOpen={false} setMobileOpen={setMobileOpen} collapsed={sidebarCollapsed} />}
+        {mobileOpen ? (
+          <Dialog
+            labelledBy="navigation-title"
+            onClose={() => setMobileOpen(false)}
+            className="navigation-dialog"
+          >
+            <Sidebar mobileOpen setMobileOpen={setMobileOpen} collapsed={false} />
+          </Dialog>
+        ) : (
+          <Sidebar mobileOpen={false} setMobileOpen={setMobileOpen} collapsed={sidebarCollapsed} />
+        )}
 
         <main className="main" id="main-content" tabIndex={-1}>
           <TopBar
@@ -100,15 +121,11 @@ export default function ClientSessionProvider({ children }: { children: React.Re
 
         <MobileBottomNav onOpenMobileMenu={() => setMobileOpen(true)} />
 
-        {modalOpen && (
-          <MediaModal
-            media={modalMedia}
-            onClose={closeModal}
-            onSave={refreshMedia}
-          />
-        )}
+        {modalOpen && <MediaModal media={modalMedia} onClose={closeModal} onSave={refreshMedia} />}
         {settingsOpen && <SettingsModal onClose={closeSettings} />}
-        {detailsMedia && <MediaDetails key={detailsMedia._id} media={detailsMedia} onClose={closeDetails} />}
+        {detailsMedia && (
+          <MediaDetails key={detailsMedia._id} media={detailsMedia} onClose={closeDetails} />
+        )}
       </div>
     </FeedbackProvider>
   );

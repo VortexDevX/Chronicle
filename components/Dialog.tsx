@@ -7,7 +7,15 @@ let scrollLocks = 0;
 let previousOverflow = "";
 
 /** Native modal semantics keep keyboard focus and pointer interaction in the top dialog. */
-export function Dialog({ children, labelledBy, onClose, beforeClose, busy = false, className = "", role = "dialog" }: {
+export function Dialog({
+  children,
+  labelledBy,
+  onClose,
+  beforeClose,
+  busy = false,
+  className = "",
+  role = "dialog",
+}: {
   children: ReactNode;
   labelledBy: string;
   onClose: () => void;
@@ -23,15 +31,21 @@ export function Dialog({ children, labelledBy, onClose, beforeClose, busy = fals
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [closing, setClosing] = useState(false);
 
-  useEffect(() => { closeRef.current = onClose; }, [onClose]);
-  useEffect(() => { beforeCloseRef.current = beforeClose; }, [beforeClose]);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    beforeCloseRef.current = beforeClose;
+  }, [beforeClose]);
 
   const dismiss = useCallback(async () => {
     if (busy || timer.current || checking.current) return;
     checking.current = true;
     try {
-      if (beforeCloseRef.current && !await beforeCloseRef.current()) return;
-    } finally { checking.current = false; }
+      if (beforeCloseRef.current && !(await beforeCloseRef.current())) return;
+    } finally {
+      checking.current = false;
+    }
     setClosing(true);
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160;
     timer.current = setTimeout(() => closeRef.current(), duration);
@@ -48,10 +62,11 @@ export function Dialog({ children, labelledBy, onClose, beforeClose, busy = fals
       dialog.style.setProperty("--dialog-top", `${viewport?.offsetTop || 0}px`);
     };
     sizeToViewport();
-    viewport?.addEventListener("resize",sizeToViewport);
-    viewport?.addEventListener("scroll",sizeToViewport);
-    const initial = dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]")
-      || document.getElementById(labelledBy);
+    viewport?.addEventListener("resize", sizeToViewport);
+    viewport?.addEventListener("scroll", sizeToViewport);
+    const initial =
+      dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]") ||
+      document.getElementById(labelledBy);
     if (initial) {
       initial.tabIndex = -1;
       initial.focus({ preventScroll: true });
@@ -61,8 +76,8 @@ export function Dialog({ children, labelledBy, onClose, beforeClose, busy = fals
       document.body.style.overflow = "hidden";
     }
     return () => {
-      viewport?.removeEventListener("resize",sizeToViewport);
-      viewport?.removeEventListener("scroll",sizeToViewport);
+      viewport?.removeEventListener("resize", sizeToViewport);
+      viewport?.removeEventListener("scroll", sizeToViewport);
       if (timer.current) clearTimeout(timer.current);
       dialog.close();
       if (--scrollLocks === 0) document.body.style.overflow = previousOverflow;
@@ -78,18 +93,39 @@ export function Dialog({ children, labelledBy, onClose, beforeClose, busy = fals
       role={role}
       aria-labelledby={labelledBy}
       data-closing={closing || undefined}
-      onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'))
-          .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden");
+        const elements = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (element) =>
+            element.tabIndex >= 0 &&
+            element.getClientRects().length > 0 &&
+            getComputedStyle(element).visibility !== "hidden",
+        );
         const first = elements[0];
         const last = elements[elements.length - 1];
-        if (!first) { event.preventDefault(); event.currentTarget.focus(); return; }
-        if (event.shiftKey && (document.activeElement === first || !elements.includes(document.activeElement as HTMLElement))) {
-          event.preventDefault(); last.focus();
+        if (!first) {
+          event.preventDefault();
+          event.currentTarget.focus();
+          return;
+        }
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            !elements.includes(document.activeElement as HTMLElement))
+        ) {
+          event.preventDefault();
+          last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault(); first.focus();
+          event.preventDefault();
+          first.focus();
         }
       }}
       onClickCapture={(event) => {
@@ -100,11 +136,15 @@ export function Dialog({ children, labelledBy, onClose, beforeClose, busy = fals
         }
       }}
     >
-      <div className="modal-overlay" onClick={(event) => {
-        if (event.target === event.currentTarget) dismiss();
-      }}>
+      <div
+        className="modal-overlay"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dismiss();
+        }}
+      >
         {children}
       </div>
-    </dialog>, document.body,
+    </dialog>,
+    document.body,
   );
 }

@@ -24,9 +24,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { formatProgress, progressSummary } from "@/utils/progress";
 
 function progressUnit(mediaType: string) {
-  return mediaType === "Anime" || mediaType === "Donghua"
-    ? "episodes"
-    : "chapters";
+  return mediaType === "Anime" || mediaType === "Donghua" ? "episodes" : "chapters";
 }
 
 function shortUnit(mediaType: string) {
@@ -42,7 +40,8 @@ const TELEGRAM_COPY = {
 export default function UpdatesPage() {
   const setActiveRoute = useMediaStore((state) => state.setActiveRoute);
   const openModal = useMediaStore((state) => state.openModal);
-  const refreshMedia = useMediaStore((state) => state.refreshMedia);
+  const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
+  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const { toast, confirm } = useFeedback();
   const [payload, setPayload] = useState<UpdatesPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,24 +65,59 @@ export default function UpdatesPage() {
     loadUpdates();
   }, [loadUpdates, setActiveRoute]);
 
+  const patchUpdatesPayload = useCallback((id: string, patch: Partial<MediaItem>) => {
+    setPayload((curr) => {
+      if (!curr) return curr;
+      return {
+        ...curr,
+        items: curr.items
+          .map((entry) => {
+            if (entry._id !== id) return entry;
+            const merged = { ...entry, ...patch };
+            const remote = merged.latest_remote_progress ?? 0;
+            const unreadDelta = Math.max(
+              0,
+              Math.round((remote - merged.progress_current) * 1000) / 1000,
+            );
+            return { ...merged, unread_delta: unreadDelta };
+          })
+          .filter((entry) => entry.unread_delta > 0),
+        tracker_errors: curr.tracker_errors.map((entry) =>
+          entry._id === id ? { ...entry, ...patch } : entry,
+        ),
+      };
+    });
+  }, []);
+
   const logNext = async (item: MediaItem) => {
     if (pendingId) return;
-    const next =
-      item.progress_total > 0
-        ? Math.min(item.progress_total, item.progress_current + 1)
-        : item.progress_current + 1;
+    const incremented = Math.round((item.progress_current + 1) * 1000) / 1000;
+    const next = item.progress_total > 0 ? Math.min(item.progress_total, incremented) : incremented;
     if (next === item.progress_current) return;
+
+    const prevPayload = payload;
+    const storeState = useMediaStore.getState();
+    const storeSnapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+
     setPendingId(item._id);
+    patchUpdatesPayload(item._id, { progress_current: next });
+    patchMediaItem(item._id, { progress_current: next });
     try {
-      await apiRequest(`/api/media?id=${item._id}`, {
+      const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ progress_current: next }),
       });
+      patchUpdatesPayload(item._id, updated);
+      patchMediaItem(item._id, updated);
       toast(`${item.title} +1 ${shortUnit(item.media_type)}`, "success");
-      refreshMedia();
-      await loadUpdates();
     } catch (err) {
+      setPayload(prevPayload);
+      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Progress update failed"), "error");
     } finally {
       setPendingId(null);
@@ -99,17 +133,29 @@ export default function UpdatesPage() {
     });
     if (!approved) return;
 
+    const prevPayload = payload;
+    const storeState = useMediaStore.getState();
+    const storeSnapshot = {
+      media: storeState.media,
+      total: storeState.total,
+      detailsMedia: storeState.detailsMedia,
+    };
+
     setPendingId(item._id);
+    patchUpdatesPayload(item._id, { progress_current: targetProgress });
+    patchMediaItem(item._id, { progress_current: targetProgress });
     try {
-      await apiRequest(`/api/media?id=${item._id}`, {
+      const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ progress_current: targetProgress }),
       });
+      patchUpdatesPayload(item._id, updated);
+      patchMediaItem(item._id, updated);
       toast(`Caught up ${item.title} to ${targetProgress}`, "success");
-      refreshMedia();
-      await loadUpdates();
     } catch (err) {
+      setPayload(prevPayload);
+      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Catch up failed"), "error");
     } finally {
       setPendingId(null);
@@ -134,11 +180,13 @@ export default function UpdatesPage() {
         const target = item.latest_remote_progress ?? item.progress_current;
         if (target > item.progress_current) {
           try {
-            await apiRequest(`/api/media?id=${item._id}`, {
+            const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ progress_current: target }),
             });
+            patchUpdatesPayload(item._id, updated);
+            patchMediaItem(item._id, updated);
             successCount++;
           } catch {
             // continue with others
@@ -146,9 +194,12 @@ export default function UpdatesPage() {
         }
       }
       const failedCount = items.length - successCount;
-      toast(failedCount ? `Saved ${successCount} titles. ${failedCount} could not be saved; refresh and retry.` : `Caught up ${successCount} titles`, failedCount ? "error" : "success");
-      refreshMedia();
-      await loadUpdates();
+      toast(
+        failedCount
+          ? `Saved ${successCount} titles. ${failedCount} could not be saved; refresh and retry.`
+          : `Caught up ${successCount} titles`,
+        failedCount ? "error" : "success",
+      );
     } finally {
       setCatchingUpAll(false);
     }
@@ -166,7 +217,9 @@ export default function UpdatesPage() {
   }, [payload?.items]);
 
   if (loading && !payload) {
-    return <PageLoader label="Checking your updates" detail="Reading stored tracker results" compact />;
+    return (
+      <PageLoader label="Checking your updates" detail="Reading stored tracker results" compact />
+    );
   }
 
   if (error && !payload) {
@@ -175,7 +228,15 @@ export default function UpdatesPage() {
         <RefreshCw size={24} />
         <h2>Updates unavailable.</h2>
         <p>{error}</p>
-        <button className="btn-primary" onClick={() => { setLoading(true); loadUpdates(); }}>Try again</button>
+        <button
+          className="btn-primary"
+          onClick={() => {
+            setLoading(true);
+            loadUpdates();
+          }}
+        >
+          Try again
+        </button>
       </section>
     );
   }
@@ -196,7 +257,10 @@ export default function UpdatesPage() {
       {/* Updates Header Inbox Summary */}
       <section className="updates-summary">
         <div className="updates-summary-main">
-          <div className="updates-orbit"><BellRing size={22} /><i /></div>
+          <div className="updates-orbit">
+            <BellRing size={22} />
+            <i />
+          </div>
           <div className="updates-summary-text">
             <span>Updates Inbox</span>
             <h2>
@@ -224,7 +288,10 @@ export default function UpdatesPage() {
           )}
           <button
             className="btn-secondary"
-            onClick={() => { setLoading(true); loadUpdates(); }}
+            onClick={() => {
+              setLoading(true);
+              loadUpdates();
+            }}
             disabled={loading}
           >
             <RefreshCw size={15} className={loading ? "spin" : ""} />
@@ -236,7 +303,10 @@ export default function UpdatesPage() {
       <div className="updates-layout">
         <section className="updates-feed">
           <div className="section-heading">
-            <div><span>Unread releases</span><h2>Ready when you are</h2></div>
+            <div>
+              <span>Unread releases</span>
+              <h2>Ready when you are</h2>
+            </div>
             <strong>{items.length}</strong>
           </div>
           {items.length ? (
@@ -325,7 +395,14 @@ export default function UpdatesPage() {
                         </a>
                       )}
                     </div>
-                    <details className="update-delivery-info"><summary>Delivery details</summary><p>{telegram.label}. Last tracker check: {item.last_checked_at ? relativeTime(item.last_checked_at) : "not recorded"}.</p></details>
+                    <details className="update-delivery-info">
+                      <summary>Delivery details</summary>
+                      <p>
+                        {telegram.label}. Last tracker check:{" "}
+                        {item.last_checked_at ? relativeTime(item.last_checked_at) : "not recorded"}
+                        .
+                      </p>
+                    </details>
                   </div>
 
                   <div className="update-delta">
@@ -339,7 +416,10 @@ export default function UpdatesPage() {
             <div className="state-panel state-compact">
               <Check size={24} />
               <h2>Inbox zero.</h2>
-              <p>You’re caught up to your latest known releases. New chapters and episodes will appear here.</p>
+              <p>
+                You’re caught up to your latest known releases. New chapters and episodes will
+                appear here.
+              </p>
             </div>
           )}
         </section>

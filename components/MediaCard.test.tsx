@@ -77,11 +77,7 @@ describe("MediaCard tracker actions", () => {
 describe("MediaCard selection", () => {
   it("renders selection checkbox when selectable is true", () => {
     const markup = renderToStaticMarkup(
-      <MediaCard
-        m={baseMedia}
-        selectable={true}
-        selected={true}
-      />,
+      <MediaCard m={baseMedia} selectable={true} selected={true} />,
     );
 
     expect(markup).toContain("media-card-select-btn");
@@ -91,12 +87,7 @@ describe("MediaCard selection", () => {
 
   it("renders selection checkbox in list view when selectable is true", () => {
     const markup = renderToStaticMarkup(
-      <MediaCard
-        m={baseMedia}
-        mode="list"
-        selectable={true}
-        selected={false}
-      />,
+      <MediaCard m={baseMedia} mode="list" selectable={true} selected={false} />,
     );
 
     expect(markup).toContain("media-list-select-btn");

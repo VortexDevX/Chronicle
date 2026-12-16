@@ -8,24 +8,24 @@ The initial Git update used `git fetch origin main` and `git pull --ff-only orig
 
 ## Map
 
-`node scripts/mapFrontend.mjs` regenerates `FRONTEND_INVENTORY.md` with 16 page entry points, 58 TSX source files, and 331 control and activation definitions, including fallback files and shared components. Controls generated from data loops appear once with their source expressions. The map records composed components, visual hooks, event handlers, and state/ARIA attributes.
+`node scripts/mapFrontend.mjs` regenerates `FRONTEND_INVENTORY.md` with 16 page entry points, 58 TSX source files, and 325 control and activation definitions, including fallback files and shared components. Controls generated from data loops appear once with their source expressions. The map records composed components, visual hooks, event handlers, and state/ARIA attributes.
 
 | Surface | Visual scope |
 | --- | --- |
-| Landing `/` | New layout with a manga collage, official art that changes with the palette, feature and format links, guest and signed-in actions, and Android download |
-| `/login`, `/reset-password` | Sign in, registration, forgot password, recovery, validation, error, links, mobile branding; official Rukia artwork beside desktop sign-in |
+| Landing `/` | Editorial layout with an original Paper & Lilac / Dusk & Lilac manga-spread SVG illustration that adapts with the palette, feature and format links, guest and signed-in actions, and Android download |
+| `/login`, `/reset-password` | Sign in, registration, forgot password, recovery, validation, error, links, mobile branding; original editorial folio illustration beside desktop sign-in |
 | `/download` | APK actions, release specifications, installation cards, footer, semantic definition list |
-| Home `/home` | Journal layout, featured story spread, exact progress, pause and shuffle, recent queue, weekly activity, unread releases, and reading log. Empty Home has Frieren or Rukia artwork. |
-| Library `/library` | Empty/populated, all formats, grid/list, search, filters, pagination, selection, overflow actions, details, entry editor, unsaved-edit confirmation |
+| Home `/home` | Journal layout, featured story spread, exact progress, pause and shuffle, recent queue, weekly activity, unread releases, and reading log. Empty Home has Paper & Lilac or Dusk & Lilac reading-desk SVG artwork. |
+| Library `/library` | Empty/populated, all formats, grid/list, search, filters, pagination, selection, overflow actions, details, entry editor, unsaved-edit confirmation; original empty-shelf SVG illustration |
 | `/updates` | Unread rows, fractional deltas, batch actions, empty inbox, tracker health, pending/error states |
-| `/shelves` | Gallery, real cover stacks, search/sort/type, create/edit/title picker and empty collection; official Luffy postcard on the overview |
+| `/shelves` | Gallery, real cover stacks, search/sort/type, create/edit/title picker and empty collection; original tied-volumes postcard SVG illustration on the overview |
 | `/droppedyard` | Empty/populated rows, restore/edit/delete actions and confirmation |
 | `/analytics` | Summary, distribution bars, ratings, recent items, activity, empty/error/loading |
 | `/cron-history` | Summary, filters, expandable results, pending/error/empty views |
 | `/novels` | Spotlight, genre and quick filters, search, covers, add/continue actions, pagination, empty/loading/error |
 | `/novels/[slug]` | Cover, description, library status, favorite, exact progress, chapters, search, pagination, unavailable state |
 | `/read/[slug]/[chapter]` | Light/dark/night/AMOLED, appearance/reading options, chapters, bookmarks, focus, paged/continuous modes, controls and errors |
-| `/bookmarks` | Saved passages, notes editor, delete/open actions, empty/loading/error; official Senku portrait in the empty view |
+| `/bookmarks` | Saved passages, notes editor, delete/open actions, empty/loading/error; original commonplace-book SVG illustration in the empty view |
 | `/admin/novels/upload` | Authorized publishing desk, file/title preview, chapter edits, progress and validation; regular-user access denial |
 | Shared chrome | Expanded/collapsed sidebar, mobile drawer, bottom navigation, avatar, topbar, native dialogs, all four settings tabs, success/error toasts |
 | Fallback/installation | 404, route/global error components, loaders/skeletons, offline document, OG preview, manifest and exported web icons |
@@ -52,4 +52,4 @@ Production artifacts and logs are stored outside the repository in the session v
 - R2 account/bucket credentials are absent in this local environment. Real chapter retrieval and presigned publishing cannot be verified here. Reader/catalogue UI checks use isolated chapter data; upload verification stops at local file/title preview. `e2e/novels-real.spec.ts` requires the real storage environment.
 - Native Android builds, push delivery, cron delivery, deployment, and live third-party scraper responses are outside this web visual change.
 - Error boundaries are wired to this installed Next.js version's `retry` API and share the verified fallback styles. A production root-layout exception was not deliberately injected.
-- The UI and `public/artwork/SOURCES.md` credit the artwork from the official Black Clover, Demon Slayer, Bleach, Fire Force, One Piece Film: Red, Frieren, and Dr. Stone sites.
+- Original Paper & Lilac and Dusk & Lilac editorial SVG plates in `components/marketing/StoryScene.tsx` and `components/illustrations/EditorialArt.tsx` replace all third-party raster character artwork and require no external assets or attribution links.

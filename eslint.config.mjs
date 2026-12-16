@@ -10,6 +10,8 @@ const eslintConfig = [
       "test-results/**",
       "playwright-report/**",
       "blob-report/**",
+      "coverage/**",
+      ".agents/**",
     ],
   },
   ...nextVitals,
