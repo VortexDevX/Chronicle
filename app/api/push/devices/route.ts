@@ -6,7 +6,8 @@ import { logInternalError } from "@/lib/log";
 import { isAndroidPushConfigured } from "@/lib/push";
 
 const INSTALLATION_COOKIE = "chronicle_android_installation";
-const INSTALLATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const INSTALLATION_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_TOKEN_LENGTH = 4096;
 const MAX_APP_VERSION_LENGTH = 50;
 
@@ -33,13 +34,13 @@ export async function GET(req: NextRequest) {
         .sort({ last_seen_at: -1 })
         .limit(20)
         .lean(),
-      User.findById(userId)
-        .select("push_notifications_enabled")
-        .lean(),
+      User.findById(userId).select("push_notifications_enabled").lean(),
     ]);
     const user = userResult as { push_notifications_enabled?: boolean } | null;
     const installationId = getInstallationId(req);
-    const currentDevice = installationId ? devices.find((device) => device.installation_id === installationId) : null;
+    const currentDevice = installationId
+      ? devices.find((device) => device.installation_id === installationId)
+      : null;
 
     return jsonOk({
       registered: devices.length > 0,
@@ -59,11 +60,7 @@ export async function GET(req: NextRequest) {
     logInternalError("push_device_status_error", err, {
       route: "push/devices",
     });
-    return jsonError(
-      "PUSH_DEVICE_INTERNAL_ERROR",
-      "Could not check Android push status",
-      500,
-    );
+    return jsonError("PUSH_DEVICE_INTERNAL_ERROR", "Could not check Android push status", 500);
   }
 }
 
@@ -130,10 +127,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (!existingDevice || body.enableNotifications === true) {
-      await User.updateOne(
-        { _id: userId },
-        { $set: { push_notifications_enabled: true } },
-      );
+      await User.updateOne({ _id: userId }, { $set: { push_notifications_enabled: true } });
     }
 
     return jsonOk({ registered: true, platform: "android" });
@@ -141,11 +135,7 @@ export async function POST(req: NextRequest) {
     logInternalError("push_device_register_error", err, {
       route: "push/devices",
     });
-    return jsonError(
-      "PUSH_DEVICE_INTERNAL_ERROR",
-      "Could not register this device",
-      500,
-    );
+    return jsonError("PUSH_DEVICE_INTERNAL_ERROR", "Could not register this device", 500);
   }
 }
 
@@ -173,10 +163,6 @@ export async function DELETE(req: NextRequest) {
     logInternalError("push_device_delete_error", err, {
       route: "push/devices",
     });
-    return jsonError(
-      "PUSH_DEVICE_INTERNAL_ERROR",
-      "Could not remove this device",
-      500,
-    );
+    return jsonError("PUSH_DEVICE_INTERNAL_ERROR", "Could not remove this device", 500);
   }
 }

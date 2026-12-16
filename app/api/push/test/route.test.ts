@@ -2,9 +2,8 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireAuthUserId: vi.fn(),
+  requireAuthUser: vi.fn(),
   enforceRateLimit: vi.fn(),
-  userFindById: vi.fn(),
   deviceFind: vi.fn(),
   deleteMany: vi.fn(),
   isAndroidPushConfigured: vi.fn(),
@@ -12,11 +11,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/guards", () => ({
-  requireAuthUserId: mocks.requireAuthUserId,
+  requireAuthUser: mocks.requireAuthUser,
   enforceRateLimit: mocks.enforceRateLimit,
 }));
 vi.mock("@/lib/models", () => ({
-  User: { findById: mocks.userFindById },
   PushDevice: {
     find: mocks.deviceFind,
     deleteMany: mocks.deleteMany,
@@ -43,14 +41,12 @@ function request() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireAuthUserId.mockResolvedValue({ userId });
+  mocks.requireAuthUser.mockResolvedValue({
+    userId,
+    user: { _id: userId, auth_version: 0, push_notifications_enabled: true },
+  });
   mocks.enforceRateLimit.mockResolvedValue({ allowed: true });
   mocks.isAndroidPushConfigured.mockReturnValue(true);
-  mocks.userFindById.mockReturnValue({
-    select: vi.fn().mockReturnValue({
-      lean: vi.fn().mockResolvedValue({ push_notifications_enabled: true }),
-    }),
-  });
   mocks.deviceFind.mockReturnValue({
     select: vi.fn().mockReturnValue({
       sort: vi.fn().mockReturnValue({
@@ -124,11 +120,20 @@ describe("Android push test API", () => {
     ["TIMEOUT", 504, "PUSH_TEST_TIMEOUT"],
     ["AUTHENTICATION_FAILED", 503, "PUSH_SERVICE_CONFIGURATION"],
     ["UNAVAILABLE", 503, "PUSH_SERVICE_UNAVAILABLE"],
-  ])("reports %s without claiming delivery or deleting the registration", async (failure, status, code) => {
-    mocks.sendAndroidPush.mockResolvedValue({ configured: true, sent: 0, failed: 1, invalidTokens: [], failureCodes: [failure] });
-    const response = await POST(request());
-    expect(response.status).toBe(status);
-    expect(await response.json()).toMatchObject({ ok: false, code });
-    expect(mocks.deleteMany).not.toHaveBeenCalled();
-  });
+  ])(
+    "reports %s without claiming delivery or deleting the registration",
+    async (failure, status, code) => {
+      mocks.sendAndroidPush.mockResolvedValue({
+        configured: true,
+        sent: 0,
+        failed: 1,
+        invalidTokens: [],
+        failureCodes: [failure],
+      });
+      const response = await POST(request());
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ ok: false, code });
+      expect(mocks.deleteMany).not.toHaveBeenCalled();
+    },
+  );
 });

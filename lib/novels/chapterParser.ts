@@ -47,10 +47,7 @@ export function parseChaptersFromText(text: string): ParsedChapter[] {
   for (let i = 0; i < matches.length; i++) {
     const match = matches[i];
     const start = match.index || 0;
-    const end =
-      i + 1 < matches.length
-        ? matches[i + 1].index || text.length
-        : text.length;
+    const end = i + 1 < matches.length ? matches[i + 1].index || text.length : text.length;
 
     const chapterText = text.substring(start, end).trim();
 
@@ -86,18 +83,12 @@ export function validateChapters(chapters: ParsedChapter[]): {
   const numbers = chapters.map((ch) => ch.number);
   const duplicates = numbers.filter((num, idx) => numbers.indexOf(num) !== idx);
   if (duplicates.length > 0) {
-    errors.push(
-      `Duplicate chapter numbers: ${[...new Set(duplicates)].join(", ")}`
-    );
+    errors.push(`Duplicate chapter numbers: ${[...new Set(duplicates)].join(", ")}`);
   }
 
   const emptyChapters = chapters.filter((ch) => !ch.content.trim());
   if (emptyChapters.length > 0) {
-    errors.push(
-      `Chapters with no content: ${emptyChapters
-        .map((ch) => ch.number)
-        .join(", ")}`
-    );
+    errors.push(`Chapters with no content: ${emptyChapters.map((ch) => ch.number).join(", ")}`);
   }
 
   const sortedNumbers = [...numbers].sort((a, b) => a - b);

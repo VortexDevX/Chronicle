@@ -14,7 +14,9 @@ function isValidObjectId(id: string): boolean {
 }
 
 function normalizeShelfText(value: unknown, maxLength: number): string {
-  return String(value || "").trim().slice(0, maxLength);
+  return String(value || "")
+    .trim()
+    .slice(0, maxLength);
 }
 
 export async function GET(req: NextRequest) {
@@ -47,8 +49,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (req.nextUrl.searchParams.get("picker") === "1") {
-      const items = await Shelf.find({ user_id: userId }).select("_id name media_ids").sort({ created_at:-1 }).lean();
-      return jsonOk({items});
+      const items = await Shelf.find({ user_id: userId })
+        .select("_id name media_ids")
+        .sort({ created_at: -1 })
+        .lean();
+      return jsonOk({ items });
     }
     const shelves = await Shelf.find({ user_id: userId }).sort({ created_at: -1 }).lean();
     const allMediaIds = shelves.flatMap((s: unknown) => {
@@ -75,7 +80,10 @@ export async function GET(req: NextRequest) {
       return {
         ...doc,
         item_count: ids.length,
-        previews: ids.slice(0, 4).map((id) => mediaMap.get(String(id))).filter(Boolean),
+        previews: ids
+          .slice(0, 4)
+          .map((id) => mediaMap.get(String(id)))
+          .filter(Boolean),
       };
     });
 
@@ -137,12 +145,21 @@ export async function PUT(req: NextRequest) {
     if (body.add_media_id !== undefined || body.remove_media_id !== undefined) {
       const adding = body.add_media_id !== undefined;
       const mediaId = adding ? body.add_media_id : body.remove_media_id;
-      if ((body.add_media_id !== undefined && body.remove_media_id !== undefined) || typeof mediaId !== "string" || !isValidObjectId(mediaId)) {
+      if (
+        (body.add_media_id !== undefined && body.remove_media_id !== undefined) ||
+        typeof mediaId !== "string" ||
+        !isValidObjectId(mediaId)
+      ) {
         return jsonError("INVALID_MEDIA_ID", "Choose one valid entry to add or remove", 400);
       }
-      if (adding && !await MediaItem.exists({ _id:mediaId,user_id:userId })) return jsonError("NOT_FOUND", "Entry not found", 404);
+      if (adding && !(await MediaItem.exists({ _id: mediaId, user_id: userId })))
+        return jsonError("NOT_FOUND", "Entry not found", 404);
       const itemId = new mongoose.Types.ObjectId(mediaId);
-      const shelf = await Shelf.findOneAndUpdate({ _id:id,user_id:userId },adding ? {$addToSet:{media_ids:itemId}} : {$pull:{media_ids:itemId}},{new:true});
+      const shelf = await Shelf.findOneAndUpdate(
+        { _id: id, user_id: userId },
+        adding ? { $addToSet: { media_ids: itemId } } : { $pull: { media_ids: itemId } },
+        { new: true },
+      );
       if (!shelf) return jsonError("NOT_FOUND", "Shelf not found", 404);
       return jsonOk(shelf);
     }
@@ -155,7 +172,8 @@ export async function PUT(req: NextRequest) {
       if (!name) return jsonError("INVALID_NAME", "Shelf name is required", 400);
 
       const existing = await Shelf.findOne({ user_id: userId, name, _id: { $ne: id } });
-      if (existing) return jsonError("DUPLICATE_NAME", "A shelf with this name already exists", 409);
+      if (existing)
+        return jsonError("DUPLICATE_NAME", "A shelf with this name already exists", 409);
       shelf.name = name;
     }
 
@@ -164,7 +182,9 @@ export async function PUT(req: NextRequest) {
     }
 
     if (Array.isArray(media_ids)) {
-      const validMediaIds = media_ids.filter((m: unknown) => typeof m === "string" && isValidObjectId(m));
+      const validMediaIds = media_ids.filter(
+        (m: unknown) => typeof m === "string" && isValidObjectId(m),
+      );
       shelf.media_ids = validMediaIds.map((m: string) => new mongoose.Types.ObjectId(m));
     }
 

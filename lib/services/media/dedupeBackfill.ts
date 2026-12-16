@@ -17,9 +17,7 @@ function groupKey(item: MediaDedupeBackfillItem, dedupeKey: string): string {
   return `${String(item.user_id)}\u0000${String(item.media_type)}\u0000${dedupeKey}`;
 }
 
-export function planMediaDedupeBackfill(
-  items: MediaDedupeBackfillItem[],
-): MediaDedupeBackfillPlan {
+export function planMediaDedupeBackfill(items: MediaDedupeBackfillItem[]): MediaDedupeBackfillPlan {
   const claimed = new Set<string>();
   const updates: MediaDedupeBackfillPlan["updates"] = [];
   const skipped: MediaDedupeBackfillPlan["skipped"] = [];

@@ -1,9 +1,6 @@
 import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
-import {
-  mediaIdentityKey,
-  prepareBulkMediaDocs,
-} from "@/lib/services/media/bulkImport";
+import { mediaIdentityKey, prepareBulkMediaDocs } from "@/lib/services/media/bulkImport";
 
 describe("bulk media import", () => {
   it("skips invalid, in-file duplicate, and already existing items", () => {

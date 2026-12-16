@@ -3,10 +3,7 @@
  * Handles 1–3 title lines robustly, avoids prose and inline chapter mentions.
  */
 
-export function extractChapterTitle(
-  content: string,
-  chapterNumber: number
-): string {
+export function extractChapterTitle(content: string, chapterNumber: number): string {
   const lines = content
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -52,11 +49,7 @@ function isProbablyProse(line: string): boolean {
   if (line.length < 15) return false;
 
   // Likely prose if line has verbs + articles + punctuation
-  if (
-    /\b(the|a|an|was|were|had|has|said|looked|turned|walked|went|came)\b/i.test(
-      line
-    )
-  )
+  if (/\b(the|a|an|was|were|had|has|said|looked|turned|walked|went|came)\b/i.test(line))
     return true;
 
   // Long lines (narrative) or sentences
@@ -83,11 +76,7 @@ export function extractTitleFromFilename(filename: string): string {
   return cleanTitle(title) || "Untitled";
 }
 
-export function getChapterTitle(
-  content: string,
-  filename: string,
-  chapterNumber: number
-): string {
+export function getChapterTitle(content: string, filename: string, chapterNumber: number): string {
   const titleFromContent = extractChapterTitle(content, chapterNumber);
   if (titleFromContent === `Chapter ${chapterNumber}`) {
     const titleFromFile = extractTitleFromFilename(filename);

@@ -129,7 +129,11 @@ async function fetchProviderUrl(path: string, force: boolean): Promise<string | 
 }
 
 async function fetchCover(media: MediaCoverRequest, force: boolean): Promise<string | null> {
-  if (media.media_type !== "Manhwa" && media.media_type !== "Anime" && media.media_type !== "Donghua") {
+  if (
+    media.media_type !== "Manhwa" &&
+    media.media_type !== "Anime" &&
+    media.media_type !== "Donghua"
+  ) {
     return null;
   }
 

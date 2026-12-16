@@ -35,5 +35,4 @@ progressActivitySchema.index(
 );
 
 export const ProgressActivity =
-  mongoose.models.ProgressActivity ||
-  mongoose.model("ProgressActivity", progressActivitySchema);
+  mongoose.models.ProgressActivity || mongoose.model("ProgressActivity", progressActivitySchema);

@@ -9,9 +9,7 @@ describe("normalizeMangaDexId", () => {
   });
 
   it("extracts the UUID from a copied MangaDex title URL", () => {
-    expect(
-      normalizeMangaDexId(`https://mangadex.org/title/${ID}/a-title?tab=chapters`),
-    ).toBe(ID);
+    expect(normalizeMangaDexId(`https://mangadex.org/title/${ID}/a-title?tab=chapters`)).toBe(ID);
   });
 
   it("extracts the UUID from a MangaDex API URL", () => {

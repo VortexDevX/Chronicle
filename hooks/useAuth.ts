@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { useMediaStore } from "@/store/mediaStore";
+import { setCachedProfileAvatar } from "@/lib/client/profileAvatar";
 
 export function useAuth() {
   const authStatus = useMediaStore((state) => state.authStatus);
   const username = useMediaStore((state) => state.username);
   const setAuth = useMediaStore((state) => state.setAuth);
+  const setAvatarUrl = useMediaStore((state) => state.setAvatarUrl);
 
   useEffect(() => {
     if (authStatus !== "loading") return;
@@ -40,6 +42,10 @@ export function useAuth() {
             localStorage.setItem("chronicle_has_session", "true");
           } catch {}
           setAuth("authenticated", payload.username);
+          if (typeof payload.avatar_url === "string") {
+            setCachedProfileAvatar(payload.avatar_url);
+            setAvatarUrl(payload.avatar_url);
+          }
         } else {
           try {
             localStorage.removeItem("chronicle_has_session");
@@ -82,7 +88,7 @@ export function useAuth() {
       window.removeEventListener("online", handleRecheck);
       document.removeEventListener("visibilitychange", handleRecheck);
     };
-  }, [authStatus, setAuth]);
+  }, [authStatus, setAuth, setAvatarUrl]);
 
   return { authStatus, username };
 }

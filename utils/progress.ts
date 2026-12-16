@@ -12,9 +12,12 @@ export function unreadDelta(latest: number, current: number) {
     const units = BigInt(whole + fraction);
     return scale < 0 ? { units: units * BigInt(10) ** BigInt(-scale), scale: 0 } : { units, scale };
   };
-  const a = parts(latest), b = parts(current);
+  const a = parts(latest),
+    b = parts(current);
   const scale = Math.max(a.scale, b.scale);
-  const units = a.units * BigInt(10) ** BigInt(scale - a.scale) - b.units * BigInt(10) ** BigInt(scale - b.scale);
+  const units =
+    a.units * BigInt(10) ** BigInt(scale - a.scale) -
+    b.units * BigInt(10) ** BigInt(scale - b.scale);
   return Math.max(0, Number(units) / 10 ** scale);
 }
 
@@ -26,12 +29,18 @@ export function progressSummary(media: MediaItem, current = media.progress_curre
   const latest = media.latest_remote_progress;
   const unread = latest == null ? 0 : unreadDelta(latest, current);
   return {
-    unit, shortUnit, knownTotal, unread,
-    percent: knownTotal ? Math.max(0, Math.min(100, current / media.progress_total * 100)) : null,
+    unit,
+    shortUnit,
+    knownTotal,
+    unread,
+    percent: knownTotal ? Math.max(0, Math.min(100, (current / media.progress_total) * 100)) : null,
     label: `${shortUnit} ${formatProgress(current)}${knownTotal ? ` / ${formatProgress(media.progress_total)}` : ""}`,
-    availability: unread > 0
-      ? `${formatProgress(unread)} ${unit} unread · latest ${formatProgress(latest!)}`
-      : latest != null ? "Caught up to latest known release" : "Total not yet known",
+    availability:
+      unread > 0
+        ? `${formatProgress(unread)} ${unit} unread · latest ${formatProgress(latest!)}`
+        : latest != null
+          ? "Caught up to latest known release"
+          : "Total not yet known",
     next: knownTotal ? Math.min(media.progress_total, current + 1) : current + 1,
   };
 }

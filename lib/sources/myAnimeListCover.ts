@@ -68,17 +68,18 @@ export async function fetchMyAnimeListCoverByTitle(title: string): Promise<strin
     if (!response.ok) return null;
 
     const json = (await response.json()) as MyAnimeListSearchResponse;
-    const entries = (json.data || []).flatMap((item) => item.node ? [item.node] : []);
+    const entries = (json.data || []).flatMap((item) => (item.node ? [item.node] : []));
     const wantedTitle = normalizeTitle(title);
-    const match = entries.find((entry) => {
-      const titles = [
-        entry.title,
-        entry.alternative_titles?.en,
-        entry.alternative_titles?.ja,
-        ...(entry.alternative_titles?.synonyms || []),
-      ];
-      return titles.some((candidate) => candidate && normalizeTitle(candidate) === wantedTitle);
-    }) || entries[0];
+    const match =
+      entries.find((entry) => {
+        const titles = [
+          entry.title,
+          entry.alternative_titles?.en,
+          entry.alternative_titles?.ja,
+          ...(entry.alternative_titles?.synonyms || []),
+        ];
+        return titles.some((candidate) => candidate && normalizeTitle(candidate) === wantedTitle);
+      }) || entries[0];
 
     return match?.main_picture?.large || match?.main_picture?.medium || null;
   } catch {

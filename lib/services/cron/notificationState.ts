@@ -20,9 +20,7 @@ export function getNotificationBaseline({
   // If lastNotifiedProgress is corrupted or from an older/different numbering scale
   // such that it exceeds latestRemoteProgress, it cannot represent a valid notification baseline.
   const validNotified =
-    notified !== null && legacyBaseline !== null && notified > legacyBaseline
-      ? null
-      : notified;
+    notified !== null && legacyBaseline !== null && notified > legacyBaseline ? null : notified;
 
   return Math.max(current, validNotified ?? legacyBaseline ?? current);
 }

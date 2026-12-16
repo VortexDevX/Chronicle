@@ -15,9 +15,7 @@ export function unreadDelta(item: UpdateProgressFields): number {
   return Math.max(0, Math.round((latest - current) * 1000) / 1000);
 }
 
-export function telegramUpdateState(
-  item: UpdateProgressFields,
-): TelegramUpdateState {
+export function telegramUpdateState(item: UpdateProgressFields): TelegramUpdateState {
   const current = finiteProgress(item.progress_current) ?? 0;
   const latest = finiteProgress(item.latest_remote_progress) ?? current;
   const notified = finiteProgress(item.last_notified_progress);

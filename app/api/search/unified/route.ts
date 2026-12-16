@@ -51,9 +51,10 @@ async function searchMangaDex(query: string, limit = 6): Promise<UnifiedSearchRe
       const title = titleObj.en || Object.values(titleObj)[0] || "Untitled";
       const coverRel = item.relationships?.find((r) => r.type === "cover_art");
       const fileName = coverRel?.attributes?.fileName;
-      const posterUrl = fileName && item.id
-        ? `https://uploads.mangadex.org/covers/${item.id}/${fileName}.256.jpg`
-        : null;
+      const posterUrl =
+        fileName && item.id
+          ? `https://uploads.mangadex.org/covers/${item.id}/${fileName}.256.jpg`
+          : null;
 
       const lastChapter = Number(item.attributes?.lastChapter);
       return {

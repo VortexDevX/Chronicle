@@ -19,7 +19,10 @@ describe("analytics normalization", () => {
         { _id: "Completed", count: 1 },
       ],
       byType: [{ _id: "Anime", count: 2 }],
-      progressByType: [{ _id: "Anime", progress: 12 }, { _id: "Manhwa", progress: 30.5 }],
+      progressByType: [
+        { _id: "Anime", progress: 12 },
+        { _id: "Manhwa", progress: 30.5 },
+      ],
       recentItems: [],
       topRated: [],
     });

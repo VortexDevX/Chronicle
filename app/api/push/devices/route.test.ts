@@ -94,7 +94,11 @@ describe("Android push device API", () => {
   });
 
   it("does not treat another registered phone as the current installation", async () => {
-    const response = await GET(new NextRequest("https://chronicle.example/api/push/devices", { headers: { cookie: "chronicle_android_installation=d9428888-122b-4a5f-9f6c-21eb1d1fe002" } }));
+    const response = await GET(
+      new NextRequest("https://chronicle.example/api/push/devices", {
+        headers: { cookie: "chronicle_android_installation=d9428888-122b-4a5f-9f6c-21eb1d1fe002" },
+      }),
+    );
     const body = await response.json();
     expect(body.data.registered).toBe(true);
     expect(body.data.currentRegistration).toEqual({ registered: false, lastSeenAt: null });
@@ -158,9 +162,7 @@ describe("Android push device API", () => {
       }),
     });
 
-    const response = await POST(
-      request("POST", { token: "fcm-registration-that-is-long-enough" }),
-    );
+    const response = await POST(request("POST", { token: "fcm-registration-that-is-long-enough" }));
 
     expect(response.status).toBe(409);
     expect(mocks.findOneAndUpdate).not.toHaveBeenCalled();

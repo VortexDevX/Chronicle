@@ -13,9 +13,7 @@ describe("media query helpers", () => {
   });
 
   it("bounds pagination params", () => {
-    const params = parseMediaListParams(
-      new URLSearchParams("page=-4&limit=999&sort_by=rating"),
-    );
+    const params = parseMediaListParams(new URLSearchParams("page=-4&limit=999&sort_by=rating"));
 
     expect(params.page).toBe(1);
     expect(params.limit).toBe(100);

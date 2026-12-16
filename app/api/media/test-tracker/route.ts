@@ -5,11 +5,7 @@ import { requireAuthUserId, enforceRateLimit } from "@/lib/guards";
 import { jsonOk, jsonError } from "@/lib/http";
 import { getClientIp } from "@/lib/rateLimit";
 import { normalizePublicHttpUrl } from "@/lib/publicUrl";
-import {
-  MediaTypeSupported,
-  getErrorMessage,
-  scrapeTrackerUrl,
-} from "@/lib/trackerScraper";
+import { MediaTypeSupported, getErrorMessage, scrapeTrackerUrl } from "@/lib/trackerScraper";
 import mongoose from "mongoose";
 
 function isSupportedMediaType(value: string): value is MediaTypeSupported {
@@ -39,15 +35,14 @@ export async function POST(req: NextRequest) {
   const trackerUrl = normalizePublicHttpUrl(String(body.tracker_url || "").trim());
   const mediaType = String(body.media_type || "");
   const itemId =
-    typeof body.id === "string" && mongoose.Types.ObjectId.isValid(body.id)
-      ? body.id
-      : null;
+    typeof body.id === "string" && mongoose.Types.ObjectId.isValid(body.id) ? body.id : null;
 
   if (!trackerUrl) {
     return jsonError("INVALID_TRACKER_URL", "Enter a valid public tracker URL", 400);
   }
 
-  if (!isSupportedMediaType(mediaType)) return jsonError("UNSUPPORTED_MEDIA_TYPE", "Tracker test supports Manhwa and Donghua", 400);
+  if (!isSupportedMediaType(mediaType))
+    return jsonError("UNSUPPORTED_MEDIA_TYPE", "Tracker test supports Manhwa and Donghua", 400);
 
   try {
     if (!trackerUrl || !isSupportedMediaType(mediaType)) {

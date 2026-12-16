@@ -10,7 +10,8 @@ export async function GET(request: NextRequest) {
     const { userId, errorResponse } = await requireAuthUserId(request);
     if (!userId && errorResponse) return errorResponse;
     const exclude = request.nextUrl.searchParams.get("exclude") || undefined;
-    if (exclude && !/^[a-f\d]{24}$/i.test(exclude)) return jsonError("INVALID_MEDIA_ID", "Invalid story ID", 400);
+    if (exclude && !/^[a-f\d]{24}$/i.test(exclude))
+      return jsonError("INVALID_MEDIA_ID", "Invalid story ID", 400);
     const featured = await sampleActiveMedia(new mongoose.Types.ObjectId(userId!), exclude);
     const response = jsonOk({ featured });
     response.headers.set("Cache-Control", "private, no-store");

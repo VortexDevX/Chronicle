@@ -32,6 +32,8 @@ export type AniListSearchResult = {
 };
 
 const ANILIST_GRAPHQL_ENDPOINT = "https://graphql.anilist.co";
+const MAX_RATE_LIMIT_WAIT_MS = 1500;
+const MAX_MEDIA_CACHE_ENTRIES = 500;
 
 function getMaxRequestsPerMinute(): number {
   const envVal = Number(process.env.ANILIST_RATE_LIMIT_PER_MINUTE || 25);
@@ -73,30 +75,67 @@ export function getDisplayTitle(title: AniListTitle): { main: string; sub: strin
   return { main: native || "Untitled", sub: null };
 }
 
-async function enforceRateLimit(): Promise<void> {
+async function enforceRateLimit(): Promise<boolean> {
   const now = Date.now();
   const maxPerMinute = getMaxRequestsPerMinute();
 
   if (rateLimitResetEpochSeconds > 0) {
-    const waitMs = rateLimitResetEpochSeconds * 1000 - now;
-    if (waitMs > 0 && waitMs < 60_000) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs + 250));
+    const resetWaitMs = rateLimitResetEpochSeconds * 1000 - now;
+    if (resetWaitMs > 0) {
+      const delayMs = resetWaitMs + 250;
+      if (delayMs > MAX_RATE_LIMIT_WAIT_MS) {
+        return false;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
     rateLimitResetEpochSeconds = 0;
   }
 
-  const oneMinuteAgo = now - 60_000;
+  const checkNow = Date.now();
+  const oneMinuteAgo = checkNow - 60_000;
   while (requestTimestamps.length > 0 && requestTimestamps[0] < oneMinuteAgo) {
     requestTimestamps.shift();
   }
 
   if (requestTimestamps.length >= maxPerMinute || remainingAllowedRequests === 0) {
-    const oldest = requestTimestamps[0] || now;
-    const waitMs = Math.max(500, oldest + 60_000 - now + 250);
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    const oldest = requestTimestamps[0] || checkNow;
+    const waitMs = oldest + 60_000 - checkNow + 250;
+    if (waitMs > MAX_RATE_LIMIT_WAIT_MS) {
+      return false;
+    }
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+    const afterNow = Date.now();
+    const afterOneMinuteAgo = afterNow - 60_000;
+    while (requestTimestamps.length > 0 && requestTimestamps[0] < afterOneMinuteAgo) {
+      requestTimestamps.shift();
+    }
+    if (requestTimestamps.length >= maxPerMinute) {
+      return false;
+    }
+    remainingAllowedRequests = null;
   }
 
   requestTimestamps.push(Date.now());
+  return true;
+}
+
+function setCachedMedia(id: number, data: AniListMedia, now: number): void {
+  if (mediaCache.has(id)) {
+    mediaCache.delete(id);
+  }
+  for (const [key, entry] of mediaCache) {
+    if (entry.expiresAt <= now) {
+      mediaCache.delete(key);
+    }
+  }
+  while (mediaCache.size >= MAX_MEDIA_CACHE_ENTRIES) {
+    const oldestKey = mediaCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    mediaCache.delete(oldestKey);
+  }
+  mediaCache.set(id, { data, expiresAt: now + CACHE_TTL_MS });
 }
 
 function handleResponseHeaders(res: Response): void {
@@ -133,7 +172,10 @@ async function executeAniListGraphQL<T>(
     if (Date.now() < apiUnavailableUntil) return null;
 
     try {
-      await enforceRateLimit();
+      const allowed = await enforceRateLimit();
+      if (!allowed) {
+        return null;
+      }
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
@@ -154,11 +196,12 @@ async function executeAniListGraphQL<T>(
 
       if (res.status === 429) {
         logInfo("anilist_rate_limit_exceeded", { attempt, resetEpoch: rateLimitResetEpochSeconds });
-        if (attempt < retries) {
-          const delay = rateLimitResetEpochSeconds > 0
-            ? Math.max(1000, rateLimitResetEpochSeconds * 1000 - Date.now() + 500)
-            : 1500 * (attempt + 1);
-          await new Promise((resolve) => setTimeout(resolve, Math.min(delay, 5000)));
+        const delay =
+          rateLimitResetEpochSeconds > 0
+            ? rateLimitResetEpochSeconds * 1000 - Date.now() + 250
+            : 1000 * (attempt + 1);
+        if (attempt < retries && delay <= MAX_RATE_LIMIT_WAIT_MS) {
+          await new Promise((resolve) => setTimeout(resolve, Math.max(250, delay)));
           continue;
         }
         return null;
@@ -218,17 +261,19 @@ export async function fetchAniListMediaById(id: number): Promise<AniListMedia | 
 
   const now = Date.now();
   const cached = mediaCache.get(id);
-  if (cached && cached.expiresAt > now) {
-    return cached.data;
+  if (cached) {
+    if (cached.expiresAt > now) {
+      mediaCache.delete(id);
+      mediaCache.set(id, cached);
+      return cached.data;
+    }
+    mediaCache.delete(id);
   }
 
-  const data = await executeAniListGraphQL<{ Media?: AniListMedia }>(
-    MEDIA_BY_ID_QUERY,
-    { id },
-  );
+  const data = await executeAniListGraphQL<{ Media?: AniListMedia }>(MEDIA_BY_ID_QUERY, { id });
 
   if (data?.Media) {
-    mediaCache.set(id, { data: data.Media, expiresAt: now + CACHE_TTL_MS });
+    setCachedMedia(id, data.Media, now);
     return data.Media;
   }
 
@@ -289,7 +334,8 @@ export async function searchAniListMedia(
       format: item.format,
       countryOfOrigin: item.countryOfOrigin,
       totalEpisodes: item.episodes,
-      posterUrl: item.coverImage?.extraLarge || item.coverImage?.large || item.coverImage?.medium || null,
+      posterUrl:
+        item.coverImage?.extraLarge || item.coverImage?.large || item.coverImage?.medium || null,
       status: item.status,
     };
   });

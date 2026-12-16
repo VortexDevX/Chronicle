@@ -14,7 +14,11 @@ if (!cached) {
 
 export const connectDB = async () => {
   if (cached.conn) {
-    return cached.conn;
+    if (cached.conn.connection?.readyState === 1) {
+      return cached.conn;
+    }
+    cached.conn = null;
+    cached.promise = null;
   }
 
   const MONGODB_URI = process.env.MONGODB_URI;
@@ -29,9 +33,12 @@ export const connectDB = async () => {
       .connect(MONGODB_URI, {
         connectTimeoutMS: DB_CONNECT_TIMEOUT_MS,
         serverSelectionTimeoutMS: DB_CONNECT_TIMEOUT_MS,
+        maxPoolSize: 10,
+        minPoolSize: 0,
+        bufferCommands: false,
       })
-      .then((mongoose) => {
-        return mongoose;
+      .then((conn) => {
+        return conn;
       });
   }
 

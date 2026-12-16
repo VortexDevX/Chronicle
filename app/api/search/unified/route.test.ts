@@ -13,10 +13,10 @@ vi.mock("@/lib/sources/anilist", () => ({
   searchAniListMedia: vi.fn().mockResolvedValue([
     {
       anilistId: 101,
-      title: "Frieren: Beyond Journey's End",
-      subtitle: "Sousou no Frieren",
+      title: "Example Anime Series",
+      subtitle: "Example Subtitle",
       countryOfOrigin: "JP",
-      posterUrl: "https://anilist.co/frieren.jpg",
+      posterUrl: "https://anilist.co/example-anime.jpg",
       totalEpisodes: 28,
       status: "FINISHED",
     },

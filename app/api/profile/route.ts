@@ -20,7 +20,9 @@ export async function GET(req: NextRequest) {
     }
 
     return jsonOk({
-      avatar_url: user.avatar_object_key ? `/api/profile/avatar?v=${encodeURIComponent(user.avatar_object_key.split('/').pop())}` : null,
+      avatar_url: user.avatar_object_key
+        ? `/api/profile/avatar?v=${encodeURIComponent(user.avatar_object_key.split("/").pop())}`
+        : null,
       is_admin: Boolean(user.is_admin),
       username: user.username,
       email: user.email || null,
@@ -50,9 +52,7 @@ export async function PUT(req: NextRequest) {
     }
 
     if (body.push_notifications_enabled !== undefined) {
-      updates.push_notifications_enabled = Boolean(
-        body.push_notifications_enabled,
-      );
+      updates.push_notifications_enabled = Boolean(body.push_notifications_enabled);
     }
 
     if (body.telegram_chat_id !== undefined) {
@@ -61,11 +61,7 @@ export async function PUT(req: NextRequest) {
       } else {
         const chatId = String(body.telegram_chat_id).trim();
         if (chatId.length > 50) {
-          return jsonError(
-            "INVALID_CHAT_ID",
-            "telegram_chat_id is too long",
-            400,
-          );
+          return jsonError("INVALID_CHAT_ID", "telegram_chat_id is too long", 400);
         }
         updates.telegram_chat_id = chatId;
       }
@@ -114,7 +110,9 @@ export async function PUT(req: NextRequest) {
     }
 
     return jsonOk({
-      avatar_url: updated.avatar_object_key ? `/api/profile/avatar?v=${encodeURIComponent(updated.avatar_object_key.split('/').pop())}` : null,
+      avatar_url: updated.avatar_object_key
+        ? `/api/profile/avatar?v=${encodeURIComponent(updated.avatar_object_key.split("/").pop())}`
+        : null,
       is_admin: Boolean(updated.is_admin),
       username: updated.username,
       email: updated.email || null,

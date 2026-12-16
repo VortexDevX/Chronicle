@@ -34,10 +34,7 @@ describe("analytics API route", () => {
   it("returns auth errors before aggregating", async () => {
     requireAuthUserIdMock.mockResolvedValue({
       userId: null,
-      errorResponse: NextResponse.json(
-        { ok: false, code: "UNAUTHORIZED" },
-        { status: 401 },
-      ),
+      errorResponse: NextResponse.json({ ok: false, code: "UNAUTHORIZED" }, { status: 401 }),
     });
 
     const res = await GET(new NextRequest("https://chronicle.example/api/analytics"));

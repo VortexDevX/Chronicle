@@ -1,11 +1,5 @@
 const MEDIA_TYPES = ["Anime", "Manhwa", "Donghua", "Light Novel"] as const;
-const MEDIA_STATUSES = [
-  "Planned",
-  "Active",
-  "On Hold",
-  "Dropped",
-  "Completed",
-] as const;
+const MEDIA_STATUSES = ["Planned", "Active", "On Hold", "Dropped", "Completed"] as const;
 
 const allowedTypes = new Set<string>(MEDIA_TYPES);
 const allowedStatuses = new Set<string>(MEDIA_STATUSES);

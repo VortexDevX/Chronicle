@@ -19,10 +19,7 @@ export async function getUpdateFeed(
     MediaItem.find({
       ...tracked,
       $expr: {
-        $gt: [
-          { $ifNull: ["$latest_remote_progress", "$progress_current"] },
-          "$progress_current",
-        ],
+        $gt: [{ $ifNull: ["$latest_remote_progress", "$progress_current"] }, "$progress_current"],
       },
     })
       .sort({ last_checked_at: -1, last_updated: -1 })

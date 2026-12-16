@@ -63,13 +63,15 @@ describe("home API", () => {
   });
 
   it("still returns useful Home data when optional collections are empty", async () => {
-    mockActiveItems([{
-      _id: "media-1",
-      title: "Solo Leveling",
-      status: "Active",
-      progress_current: 7,
-      progress_total: 12,
-    }]);
+    mockActiveItems([
+      {
+        _id: "media-1",
+        title: "Solo Leveling",
+        status: "Active",
+        progress_current: 7,
+        progress_total: 12,
+      },
+    ]);
 
     const response = await GET(new NextRequest("https://chronicle.test/api/home"));
     const body = await response.json();
@@ -84,7 +86,9 @@ describe("home API", () => {
       { _id: "recent", title: "Recent", status: "Active", progress_current: 3, progress_total: 12 },
       { _id: "older", title: "Older", status: "Active", progress_current: 8, progress_total: 12 },
     ]);
-    mocks.mediaAggregate.mockResolvedValue([{ _id: "sampled", title: "Sampled story", status: "Active", progress_current: 18.5 }]);
+    mocks.mediaAggregate.mockResolvedValue([
+      { _id: "sampled", title: "Sampled story", status: "Active", progress_current: 18.5 },
+    ]);
     const response = await GET(new NextRequest("https://chronicle.test/api/home"));
     const body = await response.json();
     expect(body.data.featured.title).toBe("Sampled story");
@@ -107,13 +111,15 @@ describe("home API", () => {
   });
 
   it("keeps Home usable when seven-day activity is temporarily unavailable", async () => {
-    mockActiveItems([{
-      _id: "media-1",
-      title: "Solo Leveling",
-      status: "Active",
-      progress_current: 7,
-      progress_total: 12,
-    }]);
+    mockActiveItems([
+      {
+        _id: "media-1",
+        title: "Solo Leveling",
+        status: "Active",
+        progress_current: 7,
+        progress_total: 12,
+      },
+    ]);
     mocks.getActivitySnapshot.mockRejectedValue(new Error("activity unavailable"));
 
     const response = await GET(new NextRequest("https://chronicle.test/api/home"));

@@ -4,10 +4,7 @@ export async function runBoundedQueue<T>(
   worker: (item: T, index: number) => Promise<void>,
   options: { signal?: AbortSignal } = {},
 ): Promise<void> {
-  const workerCount = Math.min(
-    items.length,
-    Math.max(1, Math.floor(concurrency)),
-  );
+  const workerCount = Math.min(items.length, Math.max(1, Math.floor(concurrency)));
   let nextIndex = 0;
 
   await Promise.all(

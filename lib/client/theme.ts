@@ -9,13 +9,22 @@ let requested: ColorTheme | undefined;
 let generation = 0;
 
 export function getTheme(): ColorTheme {
-  return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark"
+    ? "dark"
+    : "light";
 }
 
 export function applyTheme(theme: ColorTheme, persist = true) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#19151f" : "#f7f5f0");
-  if (persist) try { localStorage.setItem(THEME_KEY, theme); } catch { /* The current page still changes when storage is blocked. */ }
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", theme === "dark" ? "#19151f" : "#f7f5f0");
+  if (persist)
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* The current page still changes when storage is blocked. */
+    }
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
@@ -36,7 +45,9 @@ export function toggleTheme() {
     transition = undefined;
     delete root.dataset.themeTransition;
   };
-  const update = () => { if (version === generation) applyTheme(next); };
+  const update = () => {
+    if (version === generation) applyTheme(next);
+  };
   const reduced = motionDisabled() || matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced || typeof document.startViewTransition !== "function") {
     update();
@@ -50,6 +61,12 @@ export function toggleTheme() {
   try {
     transition = document.startViewTransition(update);
     void transition.ready.catch(() => {});
-    void transition.finished.then(finish, () => { update(); finish(); });
-  } catch { update(); finish(); }
+    void transition.finished.then(finish, () => {
+      update();
+      finish();
+    });
+  } catch {
+    update();
+    finish();
+  }
 }

@@ -27,9 +27,7 @@ export function extractChapterNumber(line: string): number | null {
 }
 
 export function stripChapterPrefix(line: string): string {
-  const cleaned = line
-    .replace(/^(?:chapter|ch\.?)\s*\d+\s*[:\-–—]?\s*/i, "")
-    .trim();
+  const cleaned = line.replace(/^(?:chapter|ch\.?)\s*\d+\s*[:\-–—]?\s*/i, "").trim();
   return cleaned || line;
 }
 
@@ -52,7 +50,9 @@ export function validateTitlesFile(
   if (titlesMap.size === 0) warnings.push("No valid chapter titles found in titles.txt");
   if (titlesMap.size < expectedCount) {
     const missing = expectedCount - titlesMap.size;
-    warnings.push(`Only ${titlesMap.size} titles found for ${expectedCount} chapters. ${missing} chapters will use default naming.`);
+    warnings.push(
+      `Only ${titlesMap.size} titles found for ${expectedCount} chapters. ${missing} chapters will use default naming.`,
+    );
   }
   if (titlesMap.size > expectedCount) {
     const extra = titlesMap.size - expectedCount;

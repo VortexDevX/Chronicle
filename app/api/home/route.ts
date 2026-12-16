@@ -33,7 +33,10 @@ export async function GET(request: NextRequest) {
 
     const [updatesResult, activityResult, featuredResult] = optionalResults;
     const continueItems = activeItems;
-    const featured = (featuredResult.status === "fulfilled" ? featuredResult.value : null) ?? continueItems[0] ?? null;
+    const featured =
+      (featuredResult.status === "fulfilled" ? featuredResult.value : null) ??
+      continueItems[0] ??
+      null;
     const partialFailures: string[] = [];
     if (featuredResult.status === "rejected") partialFailures.push("featured rotation");
 

@@ -23,12 +23,8 @@ describe("media export", () => {
       { title: "B" },
     ]);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls[0][0]).toBe(
-      "/api/media?page=1&limit=100&sort_by=last_updated",
-    );
-    expect(fetcher.mock.calls[1][0]).toBe(
-      "/api/media?page=2&limit=100&sort_by=last_updated",
-    );
+    expect(fetcher.mock.calls[0][0]).toBe("/api/media?page=1&limit=100&sort_by=last_updated");
+    expect(fetcher.mock.calls[1][0]).toBe("/api/media?page=2&limit=100&sort_by=last_updated");
   });
 
   it("throws when a page request fails", async () => {
@@ -37,8 +33,6 @@ describe("media export", () => {
       json: async () => ({}),
     });
 
-    await expect(fetchAllMediaForExport(fetcher as typeof fetch)).rejects.toThrow(
-      "Export failed",
-    );
+    await expect(fetchAllMediaForExport(fetcher as typeof fetch)).rejects.toThrow("Export failed");
   });
 });

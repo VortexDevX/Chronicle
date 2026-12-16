@@ -1,3 +1,5 @@
+import { clearMediaListCache } from "./mediaListCache";
+
 export class ApiError extends Error {
   code: string;
   status: number;
@@ -18,10 +20,7 @@ type ApiEnvelope<T> = {
   error?: { code?: string; message?: string };
 };
 
-export async function apiRequest<T>(
-  input: RequestInfo | URL,
-  init: RequestInit = {},
-): Promise<T> {
+export async function apiRequest<T>(input: RequestInfo | URL, init: RequestInit = {}): Promise<T> {
   const response = await fetch(input, init);
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
 
@@ -33,8 +32,14 @@ export async function apiRequest<T>(
     );
   }
 
-  if (typeof window !== "undefined" && String(input).startsWith("/api/shelves") && init.method && init.method !== "GET") {
-    window.dispatchEvent(new Event("chronicle-shelves-changed"));
+  if (typeof window !== "undefined" && init.method && init.method !== "GET") {
+    const target = String(input);
+    if (target.startsWith("/api/shelves")) {
+      window.dispatchEvent(new Event("chronicle-shelves-changed"));
+    }
+    if (target.startsWith("/api/media")) {
+      clearMediaListCache();
+    }
   }
   return (payload?.data ?? payload) as T;
 }

@@ -28,9 +28,7 @@ describe("media dedupe backfill planner", () => {
       { id: "1", dedupe_key: "one piece" },
       { id: "3", dedupe_key: "one piece" },
     ]);
-    expect(plan.skipped).toEqual([
-      { id: "2", reason: "duplicate_group" },
-    ]);
+    expect(plan.skipped).toEqual([{ id: "2", reason: "duplicate_group" }]);
   });
 
   it("respects existing keyed items when planning unkeyed rows", () => {
@@ -51,8 +49,6 @@ describe("media dedupe backfill planner", () => {
     ]);
 
     expect(plan.updates).toEqual([]);
-    expect(plan.skipped).toEqual([
-      { id: "2", reason: "duplicate_group" },
-    ]);
+    expect(plan.skipped).toEqual([{ id: "2", reason: "duplicate_group" }]);
   });
 });

@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { progressSummary, unreadDelta } from "./progress";
 import type { MediaItem } from "@/types/media";
 
-const item: MediaItem = { _id: "test", title: "Story", media_type: "Manhwa", status: "Active", progress_current: 42.125, progress_total: 0, latest_remote_progress: 44.625, last_updated: "2026-10-31" };
+const item: MediaItem = {
+  _id: "test",
+  title: "Story",
+  media_type: "Manhwa",
+  status: "Active",
+  progress_current: 42.125,
+  progress_total: 0,
+  latest_remote_progress: 44.625,
+  last_updated: "2026-10-31",
+};
 
 describe("story progress presentation", () => {
   it("keeps exact decimal unread differences without floating-point noise", () => {

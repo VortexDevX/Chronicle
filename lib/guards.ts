@@ -18,9 +18,29 @@ type RateLimitGuardOptions = {
   userId?: string | null;
 };
 
-export async function requireAuthUserId(
+function buildSafeUserSelect(selectFields?: string): string {
+  const fields = new Set<string>(["_id", "auth_version"]);
+  if (selectFields) {
+    for (const token of selectFields.split(/\s+/)) {
+      const trimmed = token.trim();
+      if (!trimmed || trimmed === "password_hash" || trimmed === "+password_hash") {
+        continue;
+      }
+      if (trimmed.startsWith("-")) continue;
+      fields.add(trimmed);
+    }
+  }
+  return Array.from(fields).join(" ");
+}
+
+export async function requireAuthUser<T extends Record<string, unknown> = Record<string, unknown>>(
   req: NextRequest,
-): Promise<{ userId: string | null; errorResponse?: NextResponse }> {
+  selectFields?: string,
+): Promise<{
+  userId: string | null;
+  user?: T & { _id: unknown; auth_version?: number };
+  errorResponse?: NextResponse;
+}> {
   const claims = getAuthTokenClaims(req);
   if (!claims) {
     return { userId: null, errorResponse: jsonError("UNAUTHORIZED", "Unauthorized", 401) };
@@ -28,22 +48,27 @@ export async function requireAuthUserId(
 
   await connectDB();
   const user = (await User.findById(claims.userId)
-    .select("_id auth_version")
-    .lean()) as { auth_version?: number } | null;
+    .select(buildSafeUserSelect(selectFields))
+    .lean()) as (T & { _id: unknown; auth_version?: number }) | null;
   if (!user) {
     return { userId: null, errorResponse: jsonError("UNAUTHORIZED", "Unauthorized", 401) };
   }
 
   const authVersion =
-    typeof user.auth_version === "number" && user.auth_version >= 0
-      ? user.auth_version
-      : 0;
+    typeof user.auth_version === "number" && user.auth_version >= 0 ? user.auth_version : 0;
 
   if (authVersion !== claims.authVersion) {
     return { userId: null, errorResponse: jsonError("UNAUTHORIZED", "Session expired", 401) };
   }
 
-  return { userId: claims.userId };
+  return { userId: claims.userId, user };
+}
+
+export async function requireAuthUserId(
+  req: NextRequest,
+): Promise<{ userId: string | null; errorResponse?: NextResponse }> {
+  const { userId, errorResponse } = await requireAuthUser(req);
+  return errorResponse ? { userId: null, errorResponse } : { userId };
 }
 
 export async function enforceRateLimit(
@@ -71,6 +96,6 @@ export async function enforceRateLimit(
       "RATE_LIMITED",
       options.message || `Too many requests. Retry in ${result.retryAfterSec}s`,
       429,
-    )
+    ),
   };
 }

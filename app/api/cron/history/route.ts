@@ -17,9 +17,10 @@ export async function GET(req: NextRequest) {
     if (!userId && errorResponse) return errorResponse;
 
     const requestedLimit = Number(req.nextUrl.searchParams.get("limit") || "");
-    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
-      ? Math.min(MAX_LIMIT, Math.floor(requestedLimit))
-      : DEFAULT_LIMIT;
+    const limit =
+      Number.isFinite(requestedLimit) && requestedLimit > 0
+        ? Math.min(MAX_LIMIT, Math.floor(requestedLimit))
+        : DEFAULT_LIMIT;
 
     const items = await CronHistory.find({
       user_id: new mongoose.Types.ObjectId(userId!),

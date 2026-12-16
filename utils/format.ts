@@ -20,9 +20,7 @@ export function relativeTime(dateStr: string): string {
 }
 
 export function daysSince(dateStr: string): number {
-  return Math.floor(
-    (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24),
-  );
+  return Math.floor((Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24));
 }
 
 export function progressLabel(mediaType: string): string {

@@ -1,8 +1,5 @@
 import mongoose from "mongoose";
-import {
-  isAllowedMediaStatus,
-  isAllowedMediaType,
-} from "@/lib/mediaValidation";
+import { isAllowedMediaStatus, isAllowedMediaType } from "@/lib/mediaValidation";
 
 export type MediaListParams = {
   search: string;
@@ -28,13 +25,8 @@ export function normalizeQueryValue(
   return raw.replace(/\+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function parseMediaListParams(
-  searchParams: URLSearchParams,
-): MediaListParams {
-  const page = Math.max(
-    1,
-    parseInt(String(searchParams.get("page") || "1"), 10) || 1,
-  );
+export function parseMediaListParams(searchParams: URLSearchParams): MediaListParams {
+  const page = Math.max(1, parseInt(String(searchParams.get("page") || "1"), 10) || 1);
   const limit = Math.min(
     100,
     Math.max(1, parseInt(String(searchParams.get("limit") || "24"), 10) || 24),

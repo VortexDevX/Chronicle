@@ -1,11 +1,6 @@
-const MANGADEX_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MANGADEX_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MANGADEX_HOSTS = new Set([
-  "mangadex.org",
-  "www.mangadex.org",
-  "api.mangadex.org",
-]);
+const MANGADEX_HOSTS = new Set(["mangadex.org", "www.mangadex.org", "api.mangadex.org"]);
 
 /** Accept a MangaDex UUID or copied title/API URL and return its canonical UUID. */
 export function normalizeMangaDexId(value: unknown): string | null {
@@ -29,7 +24,5 @@ export function normalizeMangaDexId(value: unknown): string | null {
     (segment) => segment.toLowerCase() === "title" || segment.toLowerCase() === "manga",
   );
   const candidate = resourceIndex >= 0 ? segments[resourceIndex + 1] : undefined;
-  return candidate && MANGADEX_ID_PATTERN.test(candidate)
-    ? candidate.toLowerCase()
-    : null;
+  return candidate && MANGADEX_ID_PATTERN.test(candidate) ? candidate.toLowerCase() : null;
 }

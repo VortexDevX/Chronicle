@@ -19,7 +19,7 @@ vi.mock("@/lib/models", () => ({
     create: vi.fn(),
     findOneAndUpdate: vi.fn(),
   },
-  MediaItem: {exists:vi.fn()},
+  MediaItem: { exists: vi.fn() },
 }));
 
 vi.mock("@/lib/log", () => ({
@@ -37,17 +37,33 @@ describe("shelves API route", () => {
   });
 
   it("changes membership atomically without replacing other entries", async () => {
-    vi.mocked(MediaItem.exists).mockResolvedValue({_id:new Types.ObjectId("507f1f77bcf86cd799439012")});
-    vi.mocked(Shelf.findOneAndUpdate).mockResolvedValue({_id:"507f1f77bcf86cd799439013"});
-    const response=await PUT(new NextRequest("https://chronicle.example/api/shelves?id=507f1f77bcf86cd799439013",{method:"PUT",body:JSON.stringify({add_media_id:"507f1f77bcf86cd799439012"})}));
+    vi.mocked(MediaItem.exists).mockResolvedValue({
+      _id: new Types.ObjectId("507f1f77bcf86cd799439012"),
+    });
+    vi.mocked(Shelf.findOneAndUpdate).mockResolvedValue({ _id: "507f1f77bcf86cd799439013" });
+    const response = await PUT(
+      new NextRequest("https://chronicle.example/api/shelves?id=507f1f77bcf86cd799439013", {
+        method: "PUT",
+        body: JSON.stringify({ add_media_id: "507f1f77bcf86cd799439012" }),
+      }),
+    );
     expect(response.status).toBe(200);
-    expect(Shelf.findOneAndUpdate).toHaveBeenCalledWith({_id:"507f1f77bcf86cd799439013",user_id:"507f1f77bcf86cd799439011"},{$addToSet:{media_ids:expect.anything()}},{new:true});
+    expect(Shelf.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: "507f1f77bcf86cd799439013", user_id: "507f1f77bcf86cd799439011" },
+      { $addToSet: { media_ids: expect.anything() } },
+      { new: true },
+    );
     expect(findOneMock).not.toHaveBeenCalled();
   });
 
   it("cannot add another user's entry", async () => {
     vi.mocked(MediaItem.exists).mockResolvedValue(null);
-    const response=await PUT(new NextRequest("https://chronicle.example/api/shelves?id=507f1f77bcf86cd799439013",{method:"PUT",body:JSON.stringify({add_media_id:"507f1f77bcf86cd799439012"})}));
+    const response = await PUT(
+      new NextRequest("https://chronicle.example/api/shelves?id=507f1f77bcf86cd799439013", {
+        method: "PUT",
+        body: JSON.stringify({ add_media_id: "507f1f77bcf86cd799439012" }),
+      }),
+    );
     expect(response.status).toBe(404);
     expect(Shelf.findOneAndUpdate).not.toHaveBeenCalled();
   });

@@ -10,13 +10,15 @@ import {
 
 describe("Nocturne titles.txt processing", () => {
   it("accepts every title prefix supported by Nocturne", () => {
-    const titles = parseTitlesFile([
-      "Chapter 1: First Light",
-      "Chapter 2 - The Long Road",
-      "Ch 3 The Crossing",
-      "Ch. 4 — Home",
-      "not a chapter title",
-    ].join("\r\n"));
+    const titles = parseTitlesFile(
+      [
+        "Chapter 1: First Light",
+        "Chapter 2 - The Long Road",
+        "Ch 3 The Crossing",
+        "Ch. 4 — Home",
+        "not a chapter title",
+      ].join("\r\n"),
+    );
     expect(Object.fromEntries(titles)).toEqual({
       1: "First Light",
       2: "The Long Road",
@@ -45,13 +47,23 @@ describe("Nocturne titles.txt processing", () => {
       warnings: ["Only 1 titles found for 3 chapters. 2 chapters will use default naming."],
     });
     expect(validateTitlesFile(new Map(), 1).valid).toBe(false);
-    expect(validateTitlesFile(new Map([[1, "One"], [2, "Two"]]), 1).warnings[0]).toContain("1 extra");
+    expect(
+      validateTitlesFile(
+        new Map([
+          [1, "One"],
+          [2, "Two"],
+        ]),
+        1,
+      ).warnings[0],
+    ).toContain("1 extra");
   });
 
   it("keeps the preview helpers compatible", () => {
     expect(extractChapterNumber("Ch. 42: Answer")).toBe(42);
     expect(extractChapterNumber("Part 42: Answer")).toBeNull();
     expect(stripChapterPrefix("Chapter 42: Answer")).toBe("Answer");
-    expect(parseTitlesForPreview("Chapter 9: Nine\nChapter 2: Two").map((item) => item.chapterNumber)).toEqual([2, 9]);
+    expect(
+      parseTitlesForPreview("Chapter 9: Nine\nChapter 2: Two").map((item) => item.chapterNumber),
+    ).toEqual([2, 9]);
   });
 });

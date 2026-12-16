@@ -25,6 +25,9 @@ const userSchema = new mongoose.Schema(
 
 const existingUser = mongoose.models.User;
 if (existingUser && !existingUser.schema.path("is_admin")) {
-  existingUser.schema.add({ is_admin: { type: Boolean, default: false }, avatar_object_key: { type: String, default: null } });
+  existingUser.schema.add({
+    is_admin: { type: Boolean, default: false },
+    avatar_object_key: { type: String, default: null },
+  });
 }
 export const User = existingUser || mongoose.model("User", userSchema);

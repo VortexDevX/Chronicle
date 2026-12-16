@@ -27,16 +27,20 @@ describe("seven-day progress activity", () => {
   });
 
   it("keeps negative corrections in history but only maps positive rhythm", async () => {
-    mocks.aggregate.mockResolvedValue([{
-      recent: [{
-        _id: "activity-1",
-        media_id: "media-1",
-        delta: -0.5,
-        occurred_at: new Date("2026-07-25T10:00:00Z"),
-        media: [{ title: "Correction", media_type: "Manhwa" }],
-      }],
-      daily: [{ _id: "2026-07-24", units: 1.25, events: 1 }],
-    }]);
+    mocks.aggregate.mockResolvedValue([
+      {
+        recent: [
+          {
+            _id: "activity-1",
+            media_id: "media-1",
+            delta: -0.5,
+            occurred_at: new Date("2026-07-25T10:00:00Z"),
+            media: [{ title: "Correction", media_type: "Manhwa" }],
+          },
+        ],
+        daily: [{ _id: "2026-07-24", units: 1.25, events: 1 }],
+      },
+    ]);
 
     const result = await getActivitySnapshot(
       new mongoose.Types.ObjectId("507f1f77bcf86cd799439011"),

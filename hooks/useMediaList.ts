@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import {
+  buildMediaListCacheKey,
+  getCachedMediaList,
+  getMediaListCacheGeneration,
+  setCachedMediaList,
+  type MediaListPage,
+} from "@/lib/client/mediaListCache";
 import { useMediaStore } from "@/store/mediaStore";
-import type { MediaItem } from "@/types/media";
 
-type MediaListPage = {
-  items: MediaItem[];
-  total: number;
-  has_more: boolean;
-};
+const DEFAULT_PAGE_LIMIT = 24;
 
 export function useMediaList(query: string, errorMessage: string) {
   const setMedia = useMediaStore((state) => state.setMedia);
@@ -19,34 +21,48 @@ export function useMediaList(query: string, errorMessage: string) {
   const requestRef = useRef(0);
   const [loadError, setLoadError] = useState("");
 
-  const fetchMedia = useCallback(async (page = 1, replace = true) => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    const requestId = ++requestRef.current;
-    abortRef.current = controller;
+  const fetchMedia = useCallback(
+    async (page = 1, replace = true, options?: { bypassCache?: boolean }) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      const requestId = ++requestRef.current;
+      abortRef.current = controller;
 
-    setLoading(true, page > 1);
-    setLoadError("");
+      const cacheKey = buildMediaListCacheKey(query, page, DEFAULT_PAGE_LIMIT);
+      const startGeneration = getMediaListCacheGeneration();
+      const cached = !options?.bypassCache ? getCachedMediaList(cacheKey) : null;
 
-    try {
-      const separator = query ? "&" : "";
-      const data = await apiRequest<MediaListPage>(
-        `/api/media?page=${page}&limit=24${separator}${query}`,
-        { cache: "no-store", signal: controller.signal },
-      );
-      if (!controller.signal.aborted && requestRef.current === requestId) {
-        setMedia(data.items, data.total, data.has_more, replace);
+      if (cached) {
+        setMedia(cached.items, cached.total, cached.has_more, replace);
         updateFilters({ page });
+        setLoading(false, false);
+        setLoadError("");
+      } else {
+        setLoading(true, page > 1);
+        setLoadError("");
       }
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setLoadError(getErrorMessage(error, errorMessage));
-    } finally {
-      if (!controller.signal.aborted && requestRef.current === requestId) {
-        setLoading(false);
+
+      try {
+        const data = await apiRequest<MediaListPage>(`/api/media?${cacheKey}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted && requestRef.current === requestId) {
+          setCachedMediaList(cacheKey, data, startGeneration);
+          setMedia(data.items, data.total, data.has_more, replace);
+          updateFilters({ page });
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setLoadError(getErrorMessage(error, errorMessage));
+      } finally {
+        if (!controller.signal.aborted && requestRef.current === requestId) {
+          setLoading(false);
+        }
       }
-    }
-  }, [errorMessage, query, setLoading, setMedia, updateFilters]);
+    },
+    [errorMessage, query, setLoading, setMedia, updateFilters],
+  );
 
   useEffect(() => () => abortRef.current?.abort(), []);
 

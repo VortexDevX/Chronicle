@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getNotificationBaseline,
-  shouldNotifyProgress,
-} from "./notificationState";
+import { getNotificationBaseline, shouldNotifyProgress } from "./notificationState";
 
 describe("notification progress state", () => {
   it("never moves behind manual progress or backwards", () => {

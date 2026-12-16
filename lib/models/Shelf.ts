@@ -12,5 +12,4 @@ const shelfSchema = new mongoose.Schema(
 
 shelfSchema.index({ user_id: 1, name: 1 }, { unique: true });
 
-export const Shelf =
-  mongoose.models.Shelf || mongoose.model("Shelf", shelfSchema);
+export const Shelf = mongoose.models.Shelf || mongoose.model("Shelf", shelfSchema);

@@ -76,10 +76,7 @@ export interface Shelf {
   updated_at?: string;
 }
 
-export type TelegramUpdateState =
-  | "fully_notified"
-  | "previously_notified"
-  | "not_notified";
+export type TelegramUpdateState = "fully_notified" | "previously_notified" | "not_notified";
 
 export interface UpdateFeedItem extends MediaItem {
   unread_delta: number;
@@ -123,13 +120,7 @@ export interface HomePayload {
 }
 
 export type CronDeliveryState =
-  | "not_needed"
-  | "disabled"
-  | "unavailable"
-  | "sent"
-  | "partial"
-  | "failed"
-  | "deferred";
+  "not_needed" | "disabled" | "unavailable" | "sent" | "partial" | "failed" | "deferred";
 
 export interface CronHistoryItem {
   _id: string;

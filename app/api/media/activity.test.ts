@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   mediaFindOne: vi.fn(),
   mediaFindOneAndUpdate: vi.fn(),
   mediaFindOneAndDelete: vi.fn(),
+  mediaUpdateMany: vi.fn(),
+  shelfUpdateMany: vi.fn(),
   activityCreate: vi.fn(),
   activityDeleteMany: vi.fn(),
   logInternalError: vi.fn(),
@@ -24,6 +26,10 @@ vi.mock("@/lib/models", () => ({
     findOne: mocks.mediaFindOne,
     findOneAndUpdate: mocks.mediaFindOneAndUpdate,
     findOneAndDelete: mocks.mediaFindOneAndDelete,
+    updateMany: mocks.mediaUpdateMany,
+  },
+  Shelf: {
+    updateMany: mocks.shelfUpdateMany,
   },
   ProgressActivity: {
     create: mocks.activityCreate,
@@ -39,28 +45,23 @@ import { DELETE, PUT } from "./route";
 const userId = "507f1f77bcf86cd799439011";
 const mediaId = "507f191e810c19729de860ea";
 
-function mockExisting(progressCurrent: number) {
-  const query: Record<string, ReturnType<typeof vi.fn>> = {};
-  query.select = vi.fn(() => query);
-  query.lean = vi.fn().mockResolvedValue({
+function beforeDocument(progressCurrent: number, lastNotified = 8) {
+  return {
     _id: mediaId,
     title: "Progress Test",
     media_type: "Manhwa",
     dedupe_key: "progress test",
     progress_current: progressCurrent,
-  });
-  mocks.mediaFindOne.mockReturnValue(query);
+    last_notified_progress: lastNotified,
+  };
 }
 
 function progressRequest(progress: number) {
-  return new NextRequest(
-    `https://chronicle.test/api/media?id=${mediaId}`,
-    {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ progress_current: progress }),
-    },
-  );
+  return new NextRequest(`https://chronicle.test/api/media?id=${mediaId}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ progress_current: progress }),
+  });
 }
 
 describe("media progress activity", () => {
@@ -70,39 +71,48 @@ describe("media progress activity", () => {
     mocks.enforceRateLimit.mockResolvedValue({ allowed: true });
     mocks.activityCreate.mockResolvedValue({});
     mocks.activityDeleteMany.mockResolvedValue({ deletedCount: 1 });
+    mocks.shelfUpdateMany.mockResolvedValue({ modifiedCount: 0 });
+    mocks.mediaUpdateMany.mockResolvedValue({ modifiedCount: 0 });
   });
 
   it.each([
     { previous: 10, next: 11.25, delta: 1.25 },
     { previous: 10, next: 9.5, delta: -0.5 },
-  ])("records a $delta progress change after media succeeds", async ({
-    previous,
-    next,
-    delta,
-  }) => {
-    mockExisting(previous);
-    mocks.mediaFindOneAndUpdate.mockResolvedValue({
-      _id: mediaId,
-      progress_current: next,
-    });
+  ])(
+    "records a $delta progress change via single-query PUT fast path",
+    async ({ previous, next, delta }) => {
+      mocks.mediaFindOneAndUpdate.mockResolvedValue(beforeDocument(previous, 10));
 
-    const response = await PUT(progressRequest(next));
-    expect(response.status).toBe(200);
-    expect(mocks.activityCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        delta,
-        media_id: expect.anything(),
-        user_id: expect.anything(),
-      }),
-    );
-  });
+      const response = await PUT(progressRequest(next));
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(mocks.mediaFindOne).not.toHaveBeenCalled();
+      expect(mocks.mediaFindOneAndUpdate).toHaveBeenCalledWith(
+        { _id: mediaId, user_id: expect.anything() },
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            progress_current: next,
+            last_updated: expect.any(Date),
+          }),
+          $max: { last_notified_progress: next },
+        }),
+        expect.objectContaining({ returnDocument: "before" }),
+      );
+      expect(body.data.progress_current).toBe(next);
+      expect(body.data.last_notified_progress).toBe(Math.max(10, next));
+      expect(mocks.activityCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          delta,
+          media_id: mediaId,
+          user_id: expect.anything(),
+        }),
+      );
+    },
+  );
 
   it("preserves successful progress when activity recording fails", async () => {
-    mockExisting(4);
-    mocks.mediaFindOneAndUpdate.mockResolvedValue({
-      _id: mediaId,
-      progress_current: 5,
-    });
+    mocks.mediaFindOneAndUpdate.mockResolvedValue(beforeDocument(4, 4));
     mocks.activityCreate.mockRejectedValue(new Error("activity unavailable"));
 
     const response = await PUT(progressRequest(5));
@@ -118,11 +128,7 @@ describe("media progress activity", () => {
   });
 
   it("does not fabricate activity when progress is unchanged", async () => {
-    mockExisting(5);
-    mocks.mediaFindOneAndUpdate.mockResolvedValue({
-      _id: mediaId,
-      progress_current: 5,
-    });
+    mocks.mediaFindOneAndUpdate.mockResolvedValue(beforeDocument(5, 5));
 
     await PUT(progressRequest(5));
     expect(mocks.activityCreate).not.toHaveBeenCalled();
@@ -130,10 +136,11 @@ describe("media progress activity", () => {
 
   it("deletes the media activity after its entry is removed", async () => {
     mocks.mediaFindOneAndDelete.mockResolvedValue({ _id: mediaId });
-    const response = await DELETE(new NextRequest(
-      `https://chronicle.test/api/media?id=${mediaId}`,
-      { method: "DELETE" },
-    ));
+    const response = await DELETE(
+      new NextRequest(`https://chronicle.test/api/media?id=${mediaId}`, {
+        method: "DELETE",
+      }),
+    );
 
     expect(response.status).toBe(200);
     expect(mocks.activityDeleteMany).toHaveBeenCalledWith({

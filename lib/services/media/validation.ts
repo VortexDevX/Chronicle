@@ -1,8 +1,5 @@
 import { normalizePublicHttpUrl } from "@/lib/publicUrl";
-import {
-  isAllowedMediaStatus,
-  isAllowedMediaType,
-} from "@/lib/mediaValidation";
+import { isAllowedMediaStatus, isAllowedMediaType } from "@/lib/mediaValidation";
 import { normalizeMangaDexId } from "@/lib/mangadex";
 
 export type MediaPayload = {
@@ -31,12 +28,7 @@ export type MediaPayload = {
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 
-const allowedExternalStatuses = new Set([
-  "ongoing",
-  "completed",
-  "hiatus",
-  "cancelled",
-]);
+const allowedExternalStatuses = new Set(["ongoing", "completed", "hiatus", "cancelled"]);
 
 export function buildTitleKey(title: string): string {
   return title.trim().replace(/\s+/g, " ").toLowerCase();
@@ -92,14 +84,9 @@ export function validateMediaPayload(
     normalized.progress_total = total;
   }
 
-  const currentForCheck =
-    normalized.progress_current ?? payload.progress_current ?? 0;
-  const totalForCheck =
-    normalized.progress_total ?? payload.progress_total ?? 0;
-  if (
-    Number(totalForCheck) > 0 &&
-    Number(currentForCheck) > Number(totalForCheck)
-  ) {
+  const currentForCheck = normalized.progress_current ?? payload.progress_current ?? 0;
+  const totalForCheck = normalized.progress_total ?? payload.progress_total ?? 0;
+  if (Number(totalForCheck) > 0 && Number(currentForCheck) > Number(totalForCheck)) {
     return {
       ok: false,
       message: "progress_current cannot exceed progress_total",
@@ -136,10 +123,7 @@ export function validateMediaPayload(
   }
 
   if (payload.external_status !== undefined) {
-    if (
-      payload.external_status !== null &&
-      !allowedExternalStatuses.has(payload.external_status)
-    ) {
+    if (payload.external_status !== null && !allowedExternalStatuses.has(payload.external_status)) {
       return { ok: false, message: "Invalid external_status" };
     }
     normalized.external_status = payload.external_status ?? null;
@@ -153,14 +137,12 @@ export function validateMediaPayload(
       if (!url) {
         return {
           ok: false,
-          message:
-            "tracker_url must be a valid public http/https URL under 500 characters",
+          message: "tracker_url must be a valid public http/https URL under 500 characters",
         };
       }
       normalized.tracker_url = url;
     }
   }
-
 
   if (payload.mangadex_id !== undefined) {
     if (payload.mangadex_id === null || payload.mangadex_id === "") {
@@ -185,14 +167,12 @@ export function validateMediaPayload(
       if (!url) {
         return {
           ok: false,
-          message:
-            "custom_cover_url must be a valid public http/https URL under 500 characters",
+          message: "custom_cover_url must be a valid public http/https URL under 500 characters",
         };
       }
       normalized.custom_cover_url = url;
     }
   }
-
 
   if (payload.watch_url !== undefined) {
     if (payload.watch_url === null || payload.watch_url === "") {
@@ -214,9 +194,15 @@ export function validateMediaPayload(
       normalized.title_aliases = null;
     } else if (typeof payload.title_aliases === "object") {
       normalized.title_aliases = {
-        english: payload.title_aliases.english ? String(payload.title_aliases.english).trim().substring(0, 200) : null,
-        pinyin: payload.title_aliases.pinyin ? String(payload.title_aliases.pinyin).trim().substring(0, 200) : null,
-        hanzi: payload.title_aliases.hanzi ? String(payload.title_aliases.hanzi).trim().substring(0, 200) : null,
+        english: payload.title_aliases.english
+          ? String(payload.title_aliases.english).trim().substring(0, 200)
+          : null,
+        pinyin: payload.title_aliases.pinyin
+          ? String(payload.title_aliases.pinyin).trim().substring(0, 200)
+          : null,
+        hanzi: payload.title_aliases.hanzi
+          ? String(payload.title_aliases.hanzi).trim().substring(0, 200)
+          : null,
         custom: Array.isArray(payload.title_aliases.custom)
           ? payload.title_aliases.custom
               .map((a) => String(a || "").trim())

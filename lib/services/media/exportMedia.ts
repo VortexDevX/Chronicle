@@ -11,9 +11,7 @@ type MediaListResponse = {
   };
 };
 
-export async function fetchAllMediaForExport(
-  fetcher: FetchLike = fetch,
-): Promise<unknown[]> {
+export async function fetchAllMediaForExport(fetcher: FetchLike = fetch): Promise<unknown[]> {
   const items: unknown[] = [];
   let page = 1;
   let hasMore = true;

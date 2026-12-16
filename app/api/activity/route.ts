@@ -12,9 +12,7 @@ export async function GET(req: NextRequest) {
     const { userId, errorResponse } = await requireAuthUserId(req);
     if (!userId && errorResponse) return errorResponse;
 
-    const activity = await getActivitySnapshot(
-      new mongoose.Types.ObjectId(userId!),
-    );
+    const activity = await getActivitySnapshot(new mongoose.Types.ObjectId(userId!));
     return jsonOk(activity);
   } catch (err) {
     logInternalError("activity_handler_error", err, { route: "activity" });

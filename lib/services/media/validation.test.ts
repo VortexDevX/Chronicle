@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildTitleKey,
-  validateMediaPayload,
-} from "@/lib/services/media/validation";
+import { buildTitleKey, validateMediaPayload } from "@/lib/services/media/validation";
 
 describe("media validation", () => {
   it("normalizes title keys case-insensitively with collapsed whitespace", () => {
@@ -50,8 +47,7 @@ describe("media validation", () => {
       ),
     ).toEqual({
       ok: false,
-      message:
-        "tracker_url must be a valid public http/https URL under 500 characters",
+      message: "tracker_url must be a valid public http/https URL under 500 characters",
     });
   });
 
@@ -70,10 +66,7 @@ describe("media validation", () => {
 
   it("rejects a non-MangaDex URL in the MangaDex field", () => {
     expect(
-      validateMediaPayload(
-        { mangadex_id: "https://example.com/title/not-mangadex" },
-        true,
-      ),
+      validateMediaPayload({ mangadex_id: "https://example.com/title/not-mangadex" }, true),
     ).toEqual({
       ok: false,
       message: "Paste a valid MangaDex title URL or MangaDex ID",

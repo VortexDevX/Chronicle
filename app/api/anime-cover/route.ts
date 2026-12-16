@@ -55,11 +55,12 @@ export async function GET(req: NextRequest) {
     if (!imageUrl) {
       const results = await searchAniListMedia(title, { limit: 10 });
       const normalizedTitle = title.trim().toLocaleLowerCase();
-      const match = results.find((result) =>
-        [result.title, result.subtitle].some(
-          (candidate) => candidate?.trim().toLocaleLowerCase() === normalizedTitle,
-        ),
-      ) || results[0];
+      const match =
+        results.find((result) =>
+          [result.title, result.subtitle].some(
+            (candidate) => candidate?.trim().toLocaleLowerCase() === normalizedTitle,
+          ),
+        ) || results[0];
       imageUrl = match?.posterUrl || null;
     }
     if (!imageUrl) imageUrl = await fetchMyAnimeListCoverByTitle(title);

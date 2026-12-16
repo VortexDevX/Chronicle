@@ -42,8 +42,7 @@ vi.mock("@/lib/push", () => ({
   sendAndroidPush: mocks.sendAndroidPush,
 }));
 vi.mock("@/lib/trackerScraper", () => ({
-  getErrorMessage: (err: unknown) =>
-    err instanceof Error ? err.message : String(err),
+  getErrorMessage: (err: unknown) => (err instanceof Error ? err.message : String(err)),
   isTransientScrapeError: () => false,
   scrapeTrackerUrl: mocks.scrapeTrackerUrl,
 }));
@@ -75,6 +74,7 @@ type Entry = {
 type User = {
   _id: string;
   username: string;
+  is_admin?: boolean;
   notifications_enabled: boolean;
   push_notifications_enabled: boolean;
   telegram_chat_id: string | null;
@@ -134,6 +134,7 @@ function makeUser(overrides: Partial<User> = {}): User {
   return {
     _id: "user-1",
     username: "Reader",
+    is_admin: false,
     notifications_enabled: true,
     push_notifications_enabled: false,
     telegram_chat_id: "personal-chat",
@@ -180,9 +181,7 @@ describe("cron chapter check auth", () => {
     process.env.CRON_SECRET = "";
     setNodeEnv("production");
 
-    const res = await GET(
-      new NextRequest("https://chronicle.example/api/cron/checkChapters"),
-    );
+    const res = await GET(new NextRequest("https://chronicle.example/api/cron/checkChapters"));
     const body = await res.json();
 
     expect(res.status).toBe(500);
@@ -213,15 +212,9 @@ describe("cron chapter notification state", () => {
 
     expect(res.status).toBe(200);
     expect(mocks.sendTelegramToChat).toHaveBeenCalledOnce();
-    expect(mocks.sendTelegramToChat.mock.calls[0][1]).toContain(
-      "Chronicle Update",
-    );
-    expect(mocks.sendTelegramToChat.mock.calls[0][1]).not.toContain(
-      "Reader Updates",
-    );
-    expect(mocks.sendTelegramToChat.mock.calls[0][1]).toContain(
-      "Chapter 111 (+2)",
-    );
+    expect(mocks.sendTelegramToChat.mock.calls[0][1]).toContain("Chronicle Update");
+    expect(mocks.sendTelegramToChat.mock.calls[0][1]).not.toContain("Reader Updates");
+    expect(mocks.sendTelegramToChat.mock.calls[0][1]).toContain("Chapter 111 (+2)");
     expect(mocks.mediaBulkWrite).toHaveBeenCalledWith([
       {
         updateOne: {
@@ -325,9 +318,7 @@ describe("cron chapter notification state", () => {
       ],
       [makeUser()],
     );
-    mocks.scrapeTrackerUrl
-      .mockResolvedValueOnce(112)
-      .mockResolvedValueOnce(113);
+    mocks.scrapeTrackerUrl.mockResolvedValueOnce(112).mockResolvedValueOnce(113);
 
     await GET(authorizedRequest());
 
@@ -348,7 +339,21 @@ describe("cron chapter notification state", () => {
     await GET(authorizedRequest());
 
     expect(mocks.sendTelegramToChat).not.toHaveBeenCalled();
-    expect(mocks.mediaBulkWrite).not.toHaveBeenCalled();
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledTimes(1);
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          updateOne: {
+            filter: { _id: "media-1" },
+            update: expect.objectContaining({
+              $set: expect.objectContaining({ last_scrape_status: "ok" }),
+            }),
+          },
+        },
+      ],
+      { ordered: false },
+    );
   });
 
   it("advances state without late notification when user got there first", async () => {
@@ -361,11 +366,19 @@ describe("cron chapter notification state", () => {
     await GET(authorizedRequest());
 
     expect(mocks.sendTelegramToChat).not.toHaveBeenCalled();
-    expect(mocks.mediaUpdateOne).toHaveBeenCalledWith(
-      { _id: "media-1" },
-      expect.objectContaining({
-        $max: expect.objectContaining({ last_notified_progress: 111 }),
-      }),
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          updateOne: {
+            filter: { _id: "media-1" },
+            update: expect.objectContaining({
+              $max: expect.objectContaining({ last_notified_progress: 111 }),
+            }),
+          },
+        },
+      ],
+      { ordered: false },
     );
   });
 
@@ -378,7 +391,20 @@ describe("cron chapter notification state", () => {
     const body = await res.json();
 
     expect(body.data.failures).toBe(1);
-    expect(mocks.mediaBulkWrite).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledTimes(1);
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          updateOne: {
+            filter: { _id: "media-1" },
+            update: expect.objectContaining({
+              $max: expect.objectContaining({ last_notified_progress: 112 }),
+            }),
+          },
+        },
+      ],
+      { ordered: false },
+    );
   });
 
   it("keeps cron successful when optional history logging fails", async () => {
@@ -404,11 +430,20 @@ describe("cron chapter notification state", () => {
     await GET(authorizedRequest());
 
     expect(mocks.sendTelegramToChat).not.toHaveBeenCalled();
-    expect(mocks.mediaUpdateOne).toHaveBeenCalledWith(
-      { _id: "media-1" },
-      expect.objectContaining({
-        $max: expect.objectContaining({ last_notified_progress: 112 }),
-      }),
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledTimes(1);
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          updateOne: {
+            filter: { _id: "media-1" },
+            update: expect.objectContaining({
+              $max: expect.objectContaining({ last_notified_progress: 112 }),
+            }),
+          },
+        },
+      ],
+      { ordered: false },
     );
   });
 
@@ -422,18 +457,191 @@ describe("cron chapter notification state", () => {
     await GET(authorizedRequest());
 
     expect(mocks.sendTelegramToChat).toHaveBeenCalledOnce();
-    expect(mocks.mediaBulkWrite).toHaveBeenCalledOnce();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith([
+      {
+        updateOne: {
+          filter: { _id: "media-1" },
+          update: { $max: { last_notified_progress: 113 } },
+        },
+      },
+    ]);
   });
 
-  it("marks fallback-chat entries only after global send succeeds", async () => {
-    mockFindResults([makeEntry()], [makeUser({ telegram_chat_id: null })]);
+  it("marks admin fallback-chat entries only after global send succeeds", async () => {
+    mockFindResults([makeEntry()], [makeUser({ telegram_chat_id: null, is_admin: true })]);
     mocks.scrapeTrackerUrl.mockResolvedValue(113);
 
     await GET(authorizedRequest());
 
     expect(mocks.sendTelegramToChat).not.toHaveBeenCalled();
     expect(mocks.sendTelegram).toHaveBeenCalledOnce();
-    expect(mocks.mediaBulkWrite).toHaveBeenCalledOnce();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith([
+      {
+        updateOne: {
+          filter: { _id: "media-1" },
+          update: { $max: { last_notified_progress: 113 } },
+        },
+      },
+    ]);
+  });
+
+  it("isolates regular users without personal Telegram chat from global admin fallback", async () => {
+    mockFindResults(
+      [makeEntry({ title: "Private Reader Entry" })],
+      [makeUser({ is_admin: false, telegram_chat_id: null })],
+    );
+    mocks.scrapeTrackerUrl.mockResolvedValue(113);
+
+    const res = await GET(authorizedRequest());
+    expect(res.status).toBe(200);
+
+    expect(mocks.sendTelegram).not.toHaveBeenCalled();
+    expect(mocks.sendTelegramToChat).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledTimes(1);
+    expect(mocks.mediaBulkWrite).not.toHaveBeenCalledWith([
+      {
+        updateOne: {
+          filter: { _id: "media-1" },
+          update: { $max: { last_notified_progress: 113 } },
+        },
+      },
+    ]);
+    expect(mocks.cronHistoryBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          insertOne: {
+            document: expect.objectContaining({
+              user_id: "user-1",
+              status: "partial",
+              telegram_delivery: "unavailable",
+            }),
+          },
+        },
+      ],
+      { ordered: false, timeoutMS: 1_500 },
+    );
+  });
+
+  it("queries both Active and Watching/Reading entries", async () => {
+    mockFindResults([], []);
+
+    await GET(authorizedRequest());
+
+    expect(mocks.mediaFind).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: { $in: ["Active", "Watching/Reading"] },
+      }),
+    );
+  });
+
+  it("records real media_type in CronHistory tracker_errors for Donghua and Manhwa", async () => {
+    mockFindResults(
+      [
+        makeEntry({
+          _id: "d-1",
+          title: "Broken Donghua",
+          media_type: "Donghua",
+          tracker_url: "https://donghua-err.example/show",
+        }),
+      ],
+      [makeUser()],
+    );
+    mocks.scrapeTrackerUrl.mockRejectedValue(new Error("HTTP 404: Not Found"));
+
+    await GET(authorizedRequest());
+
+    expect(mocks.cronHistoryBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          insertOne: {
+            document: expect.objectContaining({
+              tracker_errors: [
+                expect.objectContaining({
+                  title: "Broken Donghua",
+                  media_type: "Donghua",
+                }),
+              ],
+            }),
+          },
+        },
+      ],
+      { ordered: false, timeoutMS: 1_500 },
+    );
+  });
+
+  it("does not poison hostCooldownUntil on single-entry 404 or parse errors, but cools down host-wide 403/429", async () => {
+    process.env.CRON_CHECK_CONCURRENCY = "1";
+    mockFindResults(
+      [
+        makeEntry({
+          _id: "m404-1",
+          title: "Missing Series",
+          tracker_url: "https://cooldown-404.example/missing",
+        }),
+        makeEntry({
+          _id: "m404-2",
+          title: "Parse Error Series",
+          tracker_url: "https://cooldown-404.example/parse-err",
+        }),
+        makeEntry({
+          _id: "m404-3",
+          title: "Healthy Series",
+          tracker_url: "https://cooldown-404.example/healthy",
+        }),
+      ],
+      [makeUser()],
+    );
+    mocks.scrapeTrackerUrl
+      .mockRejectedValueOnce(new Error("HTTP 404: Not Found"))
+      .mockRejectedValueOnce(new Error("No chapter numbers found in DOM"))
+      .mockResolvedValueOnce(115);
+
+    const res1 = await GET(authorizedRequest());
+    const body1 = await res1.json();
+    expect(body1.data.checked).toBe(1);
+    expect(mocks.scrapeTrackerUrl).toHaveBeenCalledTimes(3);
+
+    vi.clearAllMocks();
+    mocks.connectDB.mockResolvedValue(undefined);
+    mocks.mediaUpdateOne.mockResolvedValue({ acknowledged: true });
+    mocks.cronHistoryBulkWrite.mockResolvedValue({ acknowledged: true });
+    mockFindResults(
+      [
+        makeEntry({
+          _id: "m403-1",
+          title: "Cloudflare Blocked 1",
+          tracker_url: "https://cooldown-403.example/one",
+        }),
+        makeEntry({
+          _id: "m403-2",
+          title: "Cloudflare Blocked 2",
+          tracker_url: "https://cooldown-403.example/two",
+        }),
+      ],
+      [makeUser()],
+    );
+    mocks.scrapeTrackerUrl.mockRejectedValueOnce(
+      new Error("HTTP 403 Forbidden on cooldown-403.example"),
+    );
+
+    await GET(authorizedRequest());
+    expect(mocks.scrapeTrackerUrl).toHaveBeenCalledTimes(1);
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        {
+          updateOne: {
+            filter: { _id: "m403-2" },
+            update: expect.objectContaining({
+              $set: expect.objectContaining({
+                last_scrape_error: expect.stringContaining("Host cooldown active"),
+              }),
+            }),
+          },
+        },
+      ]),
+      { ordered: false },
+    );
   });
 
   it("sends Android push with an independent delivery cursor", async () => {
@@ -514,9 +722,45 @@ describe("cron time budget", () => {
       deadline_deferred: 1,
       partial: true,
     });
-    expect(mocks.mediaUpdateOne).toHaveBeenCalledWith(
-      { _id: "media-1" },
-      { $set: { last_attempted_at: expect.any(Date) } },
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledWith(
+      [
+        {
+          updateOne: {
+            filter: { _id: "media-1" },
+            update: { $set: { last_attempted_at: expect.any(Date) } },
+          },
+        },
+      ],
+      { ordered: false },
     );
+  });
+
+  it("batches MediaItem scrape updates in groups of 25 and flushes remaining updates via bulkWrite", async () => {
+    process.env.CRON_CHECK_CONCURRENCY = "1";
+    const entries = Array.from({ length: 30 }, (_, idx) =>
+      makeEntry({
+        _id: `batch-media-${idx + 1}`,
+        title: `Series ${idx + 1}`,
+        tracker_url: `https://batch.example/series-${idx + 1}`,
+        progress_current: 10,
+        latest_remote_progress: 10,
+        last_notified_progress: 10,
+      }),
+    );
+    mockFindResults(entries, [makeUser()]);
+    mocks.scrapeTrackerUrl.mockResolvedValue(10);
+
+    const res = await GET(authorizedRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.data.checked).toBe(30);
+    expect(mocks.mediaUpdateOne).not.toHaveBeenCalled();
+    expect(mocks.mediaBulkWrite).toHaveBeenCalledTimes(2);
+    expect(mocks.mediaBulkWrite.mock.calls[0][0]).toHaveLength(25);
+    expect(mocks.mediaBulkWrite.mock.calls[0][1]).toEqual({ ordered: false });
+    expect(mocks.mediaBulkWrite.mock.calls[1][0]).toHaveLength(5);
+    expect(mocks.mediaBulkWrite.mock.calls[1][1]).toEqual({ ordered: false });
   });
 });

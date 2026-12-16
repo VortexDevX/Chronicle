@@ -28,9 +28,7 @@ import { User } from "@/lib/models";
 
 const findOneMock = User.findOne as unknown as ReturnType<typeof vi.fn>;
 const findByIdMock = User.findById as unknown as ReturnType<typeof vi.fn>;
-const findByIdAndUpdateMock = User.findByIdAndUpdate as unknown as ReturnType<
-  typeof vi.fn
->;
+const findByIdAndUpdateMock = User.findByIdAndUpdate as unknown as ReturnType<typeof vi.fn>;
 
 function selectResult<T>(value: T) {
   return { select: vi.fn().mockResolvedValue(value) };
