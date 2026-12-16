@@ -81,15 +81,26 @@ test("profile avatar keeps a circular crop with a loaded image", async ({ page }
   await expect
     .poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
+  await frame.evaluate(async (node) => {
+    const animations: Animation[] = [];
+    for (let current: Element | null = node; current; current = current.parentElement) {
+      animations.push(...current.getAnimations());
+    }
+    await Promise.all(animations.map((animation) => animation.finished.catch(() => {})));
+  });
   const shape = await frame.evaluate((node) => ({
     width: node.getBoundingClientRect().width,
     height: node.getBoundingClientRect().height,
     radius: getComputedStyle(node).borderRadius,
   }));
-  expect(shape.width).toBe(shape.height);
+  expect(shape.width).toBeCloseTo(shape.height, 2);
   expect(shape.radius).toBe("50%");
   expect(await image.evaluate((node) => getComputedStyle(node).objectFit)).toBe("cover");
-  await page.screenshot({ path: info.outputPath("avatar.png"), fullPage: true });
+  await page.screenshot({
+    path: info.outputPath("avatar.png"),
+    fullPage: true,
+    animations: "disabled",
+  });
 });
 test("signed-out novel pages redirect and private APIs reject", async ({ page, context }) => {
   await context.clearCookies();

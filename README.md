@@ -219,7 +219,7 @@ npm run test:e2e       # Run Playwright end-to-end suite
 npm run build          # Production Next.js build
 ```
 
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `format:check`, `typecheck`, `lint`, `test:coverage`, production dependency audit visibility, `build`, and the deterministic Playwright suite against a `mongo:7` service container on pushes to `main` and pull requests. Dependabot (`.github/dependabot.yml`) checks `npm`, `github-actions`, and `gradle` (`/android-app`) weekly.
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `format:check`, `typecheck`, `lint`, `test:coverage`, production dependency audit visibility, `build`, and the deterministic Playwright suite against a `mongo:7` service container on pushes to `main` and pull requests.
 
 ### Production Notes
 
