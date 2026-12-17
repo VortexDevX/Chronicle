@@ -11,8 +11,7 @@ const nextConfig = {
     root: projectRoot,
   },
   async redirects() {
-    const destination =
-      process.env.ANDROID_APK_DOWNLOAD_URL?.trim() || defaultApkDownloadUrl;
+    const destination = process.env.ANDROID_APK_DOWNLOAD_URL?.trim() || defaultApkDownloadUrl;
     return [
       {
         source: "/downloads/chronicle.apk",

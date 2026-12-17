@@ -8,21 +8,21 @@ Maintainers: see the [Chronicle project and operations guide](./docs/CHRONICLE.m
 
 ## ✨ Features
 
-| Category                | Highlights                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home** | Featured story with quick logging · Recently active queue · Release updates · Activity feed |
-| **Media Tracking**      | Add, edit, single delete & bulk delete · Track progress (chapters/episodes) · Quick +1 log · One-click catchup · Ratings (0–10) · Notes      |
+| Category                | Highlights                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**                | Featured story with quick logging · Recently active queue · Release updates · Activity feed                                                        |
+| **Media Tracking**      | Add, edit, single delete & bulk delete · Track progress (chapters/episodes) · Quick +1 log · One-click catchup · Ratings (0–10) · Notes            |
 | **Tracker Scraping**    | Automated cron checks for Manhwa and Donghua · Direct Cheerio scraping with Cloudflare reader fallback proxy · Zero external calendar dependencies |
-| **Updates Inbox**       | Dedicated unread updates feed with exact chapter/episode deltas · Bulk "Mark all caught up" action · Detailed tracker error diagnostics     |
-| **3D Curated Shelves**  | 3D fanned poster stack gallery cards with depth animations · Quick library entry manager modal · Media type drilldowns · Custom shelf tags   |
-| **Modern Navigation**   | Context-aware TopBar · Collapsible sidebar (`Ctrl/Cmd+B`) · Five-slot mobile dock with More menu |
-| **Statistics**          | Analytics dashboard with type/status breakdowns, ratings, progress totals, and recent progress activity timeline                             |
-| **Import / Export**     | Full library export as JSON · Bulk JSON import to easily backup, restore, or migrate libraries                                               |
-| **Discovery & Covers**  | Omnisearch discovery via AniList and MangaDex · AniList & MyAnimeList cover art · Cached cover proxy with custom URL overrides              |
-| **Droppedyard**         | Dedicated "Graveyard" for dropped entries with a "Maybe Revisit" queue to filter out titles you might want to try again                      |
-| **Notifications**       | Android push notifications (Firebase FCM) & Telegram bot alerts delivered when new chapters or episodes are detected                        |
-| **Auth & Security**     | JWT cookie auth · bcrypt password hashing · Branded HTML account verification & password reset emails via Resend                            |
-| **Design & Experience** | Shared Studio design system · Responsive layouts · Styled dropdowns and file controls · Reduced-motion support · Accessible dialogs |
+| **Updates Inbox**       | Dedicated unread updates feed with exact chapter/episode deltas · Bulk "Mark all caught up" action · Detailed tracker error diagnostics            |
+| **3D Curated Shelves**  | 3D fanned poster stack gallery cards with depth animations · Quick library entry manager modal · Media type drilldowns · Custom shelf tags         |
+| **Modern Navigation**   | Context-aware TopBar · Collapsible sidebar (`Ctrl/Cmd+B`) · Five-slot mobile dock with More menu                                                   |
+| **Statistics**          | Analytics dashboard with type/status breakdowns, ratings, progress totals, and recent progress activity timeline                                   |
+| **Import / Export**     | Full library export as JSON · Bulk JSON import to easily backup, restore, or migrate libraries                                                     |
+| **Discovery & Covers**  | Omnisearch discovery via AniList and MangaDex · AniList & MyAnimeList cover art · Cached cover proxy with custom URL overrides                     |
+| **Droppedyard**         | Dedicated "Graveyard" for dropped entries with a "Maybe Revisit" queue to filter out titles you might want to try again                            |
+| **Notifications**       | Android push notifications (Firebase FCM) & Telegram bot alerts delivered when new chapters or episodes are detected                               |
+| **Auth & Security**     | JWT cookie auth · bcrypt password hashing · Branded HTML account verification & password reset emails via Resend                                   |
+| **Design & Experience** | Shared Studio design system · Responsive layouts · Styled dropdowns and file controls · Reduced-motion support · Accessible dialogs                |
 
 ## Novel reading room
 
@@ -61,17 +61,17 @@ The page summarizes all four formats without separate tracker landing pages. Tec
 
 ## 🛠️ Tech Stack
 
-| Layer           | Technology                                                              |
-| --------------- | ----------------------------------------------------------------------- |
-| Frontend        | Next.js App Router · React · Zustand · CSS                              |
-| Backend         | Next.js API Routes · Next.js Proxy middleware                           |
-| Database        | MongoDB (Atlas or local) via Mongoose                                   |
-| Auth            | JWT httpOnly cookies · bcryptjs · hashed one-time verification tokens   |
-| Email           | Resend Transactional API                                                |
-| Scraper Engine  | Cheerio · fetch retry/timeout helpers · Cloudflare proxy fallback       |
-| Metadata APIs   | AniList GraphQL (discovery/covers) · MangaDex · MyAnimeList (fallback) |
-| Notifications   | Firebase Cloud Messaging (Android) · Telegram Bot API                   |
-| Testing & CI    | Vitest (`v8` coverage) · Playwright E2E · TypeScript · ESLint · Prettier · GitHub Actions |
+| Layer          | Technology                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| Frontend       | Next.js App Router · React · Zustand · CSS                                                |
+| Backend        | Next.js API Routes · Next.js Proxy middleware                                             |
+| Database       | MongoDB (Atlas or local) via Mongoose                                                     |
+| Auth           | JWT httpOnly cookies · bcryptjs · hashed one-time verification tokens                     |
+| Email          | Resend Transactional API                                                                  |
+| Scraper Engine | Cheerio · fetch retry/timeout helpers · Cloudflare proxy fallback                         |
+| Metadata APIs  | AniList GraphQL (discovery/covers) · MangaDex · MyAnimeList (fallback)                    |
+| Notifications  | Firebase Cloud Messaging (Android) · Telegram Bot API                                     |
+| Testing & CI   | Vitest (`v8` coverage) · Playwright E2E · TypeScript · ESLint · Prettier · GitHub Actions |
 
 ## Android app
 
@@ -237,20 +237,20 @@ npm run build          # Production Next.js build
 Vercel Cron is not configured for this project. Create one job in the
 [cron-job.org console](https://console.cron-job.org/) with these settings:
 
-| Setting              | Value                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| Title                | `Chronicle 4-hour release check`                                                      |
-| URL                  | `https://chroniclex.vercel.app/api/cron/checkChapters`                                |
-| Enabled              | Yes                                                                                   |
-| Schedule             | Every 4 hours, at minute `0` (`00:00`, `04:00`, `08:00`, `12:00`, `16:00`, `20:00`)   |
-| Time zone            | `Asia/Kolkata`                                                                        |
-| Request method       | `GET`                                                                                 |
-| Request body         | Empty                                                                                 |
-| HTTP authentication  | Disabled                                                                              |
-| Custom header name   | `Authorization`                                                                       |
-| Custom header value  | `Bearer <CRON_SECRET>`                                                                |
-| Save response        | Disabled after setup                                                                  |
-| Failure notification | Enabled                                                                               |
+| Setting              | Value                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| Title                | `Chronicle 4-hour release check`                                                    |
+| URL                  | `https://chroniclex.vercel.app/api/cron/checkChapters`                              |
+| Enabled              | Yes                                                                                 |
+| Schedule             | Every 4 hours, at minute `0` (`00:00`, `04:00`, `08:00`, `12:00`, `16:00`, `20:00`) |
+| Time zone            | `Asia/Kolkata`                                                                      |
+| Request method       | `GET`                                                                               |
+| Request body         | Empty                                                                               |
+| HTTP authentication  | Disabled                                                                            |
+| Custom header name   | `Authorization`                                                                     |
+| Custom header value  | `Bearer <CRON_SECRET>`                                                              |
+| Save response        | Disabled after setup                                                                |
+| Failure notification | Enabled                                                                             |
 
 Run one manual test from the cron-job.org dashboard and confirm an HTTP `200` JSON response before enabling the four-hour schedule.
 cron-job.org enforces a 30-second HTTP timeout. Although `/api/cron/checkChapters` defaults to a `50000` ms budget internally (clamped to `10000`–`55000` ms, with `6000` ms reserved for notifications and `maxDuration = 60`), deployments triggered by cron-job.org should set `CRON_TIME_BUDGET_MS=24000` so in-flight tracker requests abort cleanly, return `partial: true` with explicit deferred counts, and retry rotated items on the next run.

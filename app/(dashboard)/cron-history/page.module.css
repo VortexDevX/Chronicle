@@ -8,11 +8,32 @@
   overflow-x: clip;
 }
 
-.runDetails { margin-top: 14px; border-top: 1px solid var(--border); }
-.runDetails summary { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
-.runDetails summary::after { content: "+"; margin-left: auto; color: var(--accent); }
-.runDetails[open] summary::after { content: "−"; }
-.runDetails .details { border: 0; margin-top: 0; padding-top: 0; }
+.runDetails {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.runDetails summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.runDetails summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--accent);
+}
+.runDetails[open] summary::after {
+  content: "−";
+}
+.runDetails .details {
+  border: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
 
 .hero {
   display: grid;
@@ -79,7 +100,9 @@
   color: var(--text-primary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .hero > button:hover:not(:disabled) {
