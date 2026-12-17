@@ -9,6 +9,7 @@ import { MediaItem } from "@/types/media";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { MediaViewMode, MediaViewToggle } from "@/components/MediaViewToggle";
+import { PageLoader } from "@/components/PageLoader";
 
 const DROPPEDYARD_VIEW_KEY = "chronicle:droppedyard-view:v1";
 
@@ -25,6 +26,7 @@ export default function DroppedyardPage() {
   const [activeTab, setActiveTab] = useState<"graveyard" | "revisit">("graveyard");
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [loadingData, setLoadingData] = useState(true);
+  const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [viewMode, setViewMode] = useState<MediaViewMode>("grid");
   const { toast, confirm } = useFeedback();
@@ -44,14 +46,19 @@ export default function DroppedyardPage() {
     } finally {
       setLoading(false);
       setLoadingData(false);
+      setReady(true);
     }
   }, [setMedia, setLoading]);
 
   useEffect(() => {
     setActiveRoute("droppedyard");
+    setMedia([], 0, false, true);
     loadCoverCache();
     fetchMedia();
-  }, [fetchMedia, setActiveRoute, mediaRev]);
+    return () => {
+      setMedia([], 0, false, true);
+    };
+  }, [fetchMedia, setActiveRoute, setMedia, mediaRev]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(DROPPEDYARD_VIEW_KEY);
@@ -130,6 +137,12 @@ export default function DroppedyardPage() {
 
   const displayItems = activeTab === "revisit" ? revisitItems : graveyardItems;
 
+  if ((!ready || loadingData) && media.length === 0 && !loadError) {
+    return (
+      <PageLoader label="Opening Droppedyard" detail="Loading paused and dropped stories" compact />
+    );
+  }
+
   return (
     <>
       <div className="page-intro">
@@ -172,9 +185,11 @@ export default function DroppedyardPage() {
           </button>
         </div>
       ) : loadingData && media.length === 0 ? (
-        <div className="loading-state">
-          <span className="spinner" /> Loading entries...
-        </div>
+        <PageLoader
+          label="Opening Droppedyard"
+          detail="Loading paused and dropped stories"
+          compact
+        />
       ) : (
         <div
           className={

@@ -7,6 +7,6 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/chronicle_background</item>
         <item name="android:windowBackground">@color/chronicle_background</item>
-        <item name="android:colorAccent">@color/chronicle_rose</item>
+        <item name="android:colorAccent">@color/chronicle_accent</item>
     </style>
 </resources>

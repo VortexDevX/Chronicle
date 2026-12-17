@@ -259,15 +259,21 @@ export function StoryScene() {
       {/* Right lead centerpiece: Original Chronicle Folio & Archivist Crest */}
       <StorySceneLeadPlate />
 
-      {/* Floating edition stamp */}
+      {/* Floating Chronicle folio stamp */}
       <div className={styles.caption}>
-        <span className="theme-art-light">Paper &amp; Lilac</span>
-        <span className="theme-art-dark">Dusk &amp; Lilac</span>
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="none" aria-hidden="true">
+          <path
+            d="M2 1.5h12v15l-6-4.2-6 4.2Z"
+            fill="var(--bg-card)"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span>Chronicle · Vol. I</span>
       </div>
 
-      <figcaption className={styles.credits}>
-        Original Chronicle editorial plates · Paper &amp; Dusk editions
-      </figcaption>
+      <figcaption className={styles.credits}>Original Chronicle editorial plates</figcaption>
     </figure>
   );
 }

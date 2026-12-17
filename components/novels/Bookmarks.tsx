@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { EditorialArt } from "@/components/illustrations/EditorialArt";
+import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 type Bookmark = {
   _id: string;
@@ -16,17 +17,23 @@ type Bookmark = {
 };
 export default function Bookmarks() {
   const [items, setItems] = useState<Bookmark[]>([]);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [more, setMore] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Bookmark>();
   const load = useCallback(async () => {
-    const data = await apiRequest<{ items: Bookmark[]; has_more: boolean }>(
-      `/api/bookmarks?page=${page}`,
-    );
-    setItems(data.items);
-    setMore(data.has_more);
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ items: Bookmark[]; has_more: boolean }>(
+        `/api/bookmarks?page=${page}`,
+      );
+      setItems(data.items);
+      setMore(data.has_more);
+    } finally {
+      setLoading(false);
+    }
   }, [page]);
   useEffect(() => {
     void load().catch((e) => setError(getErrorMessage(e)));
@@ -51,6 +58,15 @@ export default function Bookmarks() {
     } catch (e) {
       setError(getErrorMessage(e));
     }
+  }
+  if (loading && items.length === 0 && !error) {
+    return (
+      <PageLoader
+        label="Opening saved passages"
+        detail="Loading your bookmarks and notes"
+        compact
+      />
+    );
   }
   return (
     <section className="novels-page">

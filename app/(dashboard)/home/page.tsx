@@ -9,6 +9,7 @@ import { HomeReadingAside } from "@/components/home/HomeReadingAside";
 import { MediaArtwork } from "@/components/MediaArtwork";
 import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
 import { useMediaStore } from "@/store/mediaStore";
 import type { HomePayload, MediaItem } from "@/types/media";
 import { formatProgress, progressSummary } from "@/utils/progress";
@@ -18,13 +19,16 @@ function progressUnit(mediaType: string) {
   return mediaType === "Anime" || mediaType === "Donghua" ? "episode" : "chapter";
 }
 
+function shortUnit(mediaType: string) {
+  return mediaType === "Anime" || mediaType === "Donghua" ? "Ep" : "Ch";
+}
+
 export default function HomePage() {
   const setActiveRoute = useMediaStore((state) => state.setActiveRoute);
   const openModal = useMediaStore((state) => state.openModal);
   const openDetails = useMediaStore((state) => state.openDetails);
   const mediaRev = useMediaStore((state) => state.mediaRev);
   const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
-  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const panelOpen = useMediaStore(
     (state) => state.modalOpen || state.settingsOpen || !!state.detailsMedia,
   );
@@ -33,10 +37,6 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [heroOptimisticProgress, setHeroOptimisticProgress] = useState<{
-    id: string;
-    value: number;
-  } | null>(null);
   const [heroTickedId, setHeroTickedId] = useState<string | null>(null);
   const tickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [featured, setFeatured] = useState<MediaItem | null>(null);
@@ -133,16 +133,6 @@ export default function HomePage() {
     loadHome();
   }, [loadHome, setActiveRoute, mediaRev]);
 
-  useEffect(() => {
-    if (
-      heroOptimisticProgress &&
-      featured?._id === heroOptimisticProgress.id &&
-      featured.progress_current >= heroOptimisticProgress.value
-    ) {
-      setHeroOptimisticProgress(null);
-    }
-  }, [featured, heroOptimisticProgress]);
-
   const triggerHeroTick = (id: string) => {
     setHeroTickedId(id);
     if (tickTimer.current) clearTimeout(tickTimer.current);
@@ -188,10 +178,7 @@ export default function HomePage() {
       return;
     }
     const isFeatured = media._id === featured?._id;
-    const currentVal =
-      isFeatured && heroOptimisticProgress?.id === media._id
-        ? heroOptimisticProgress.value
-        : media.progress_current;
+    const currentVal = media.progress_current;
     const incremented = Math.round((currentVal + 1) * 1000) / 1000;
     const nextProgress =
       media.progress_total > 0 ? Math.min(media.progress_total, incremented) : incremented;
@@ -200,34 +187,19 @@ export default function HomePage() {
       return;
     }
 
-    const prevFeatured = featured;
-    const prevPayload = payload;
-    const storeState = useMediaStore.getState();
-    const storeSnapshot = {
-      media: storeState.media,
-      total: storeState.total,
-      detailsMedia: storeState.detailsMedia,
-    };
-
-    if (isFeatured) {
-      setHeroOptimisticProgress({ id: media._id, value: nextProgress });
-    }
-    applyHomeMediaPatch(media._id, { progress_current: nextProgress });
-
     setPendingId(media._id);
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${media._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: nextProgress }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${media._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: nextProgress }),
+        }),
+      );
       if (isFeatured) triggerHeroTick(media._id);
       applyHomeMediaPatch(media._id, updated);
+      toast(`${media.title} +1 ${shortUnit(media.media_type)}`, "success");
     } catch (err) {
-      setFeatured(prevFeatured);
-      setPayload(prevPayload);
-      setHeroOptimisticProgress(null);
-      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Progress update failed"), "error");
       if (propagateError) throw err;
     } finally {
@@ -244,36 +216,20 @@ export default function HomePage() {
     });
     if (!approved) return;
 
-    const prevFeatured = featured;
-    const prevPayload = payload;
-    const storeState = useMediaStore.getState();
-    const storeSnapshot = {
-      media: storeState.media,
-      total: storeState.total,
-      detailsMedia: storeState.detailsMedia,
-    };
-
     const isFeatured = media._id === featured?._id;
-    if (isFeatured) {
-      setHeroOptimisticProgress({ id: media._id, value: targetProgress });
-    }
-    applyHomeMediaPatch(media._id, { progress_current: targetProgress });
-
     setPendingId(media._id);
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${media._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: targetProgress }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${media._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: targetProgress }),
+        }),
+      );
       if (isFeatured) triggerHeroTick(media._id);
       applyHomeMediaPatch(media._id, updated);
       toast(`Caught up ${media.title} to ${targetProgress}`, "success");
     } catch (err) {
-      setFeatured(prevFeatured);
-      setPayload(prevPayload);
-      setHeroOptimisticProgress(null);
-      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Catch up failed"), "error");
     } finally {
       setPendingId(null);
@@ -303,11 +259,7 @@ export default function HomePage() {
     );
   }
 
-  const currentHeroProgress = featured
-    ? heroOptimisticProgress?.id === featured._id
-      ? heroOptimisticProgress.value
-      : featured.progress_current
-    : 0;
+  const currentHeroProgress = featured?.progress_current ?? 0;
   const latest = featured?.latest_remote_progress ?? currentHeroProgress;
   const progress = featured ? progressSummary(featured, currentHeroProgress) : null;
 

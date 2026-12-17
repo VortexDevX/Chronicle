@@ -44,11 +44,11 @@ test("theme switching updates artwork and keeps the choice through navigation an
     "href",
     "/library",
   );
-  await expect(page.getByText("Paper & Lilac", { exact: true })).toBeVisible();
-  await expect(page.getByText("Dusk & Lilac", { exact: true })).toBeHidden();
+  await expect(page.locator("figure svg .theme-art-light").first()).toBeVisible();
+  await expect(page.locator("figure svg .theme-art-dark").first()).toBeHidden();
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.getByText("Dusk & Lilac", { exact: true })).toBeVisible();
-  await expect(page.getByText("Paper & Lilac", { exact: true })).toBeHidden();
+  await expect(page.locator("figure svg .theme-art-dark").first()).toBeVisible();
+  await expect(page.locator("figure svg .theme-art-light").first()).toBeHidden();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme-transition");
   await page.getByRole("link", { name: "Back to your stories", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your next chapter." })).toBeVisible();
@@ -512,4 +512,98 @@ test("novel catalogue and populated detail retain chapter and description contro
   await page.screenshot({ path: info.outputPath("novel-detail.png"), fullPage: true });
   await page.getByRole("button", { name: "Details", exact: true }).click();
   expect.soft(await axeViolations(page), "novel description").toEqual([]);
+});
+
+test("updates +1 paces spinner until toast and keeps Open source clickable in place", async ({
+  page,
+}) => {
+  const item = {
+    _id: "upd-1",
+    user_id: "user-1",
+    title: "Solo Test Chronicle",
+    media_type: "Manhwa",
+    status: "Active",
+    progress_current: 41,
+    progress_total: 0,
+    latest_remote_progress: 42,
+    unread_delta: 1,
+    tracker_url: "https://example.com/solo-test",
+    telegram_state: "not_notified",
+    last_checked_at: new Date().toISOString(),
+    last_updated: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  };
+
+  await page.route("**/api/updates*", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          items: [item],
+          tracker_errors: [],
+          partial_failures: [],
+        },
+      },
+    }),
+  );
+
+  await page.route("**/api/media?id=upd-1", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: { ...item, progress_current: 42, unread_delta: 0 },
+      },
+    }),
+  );
+
+  await page.goto("/updates");
+  const row = page.locator(".update-row").filter({ hasText: item.title });
+  await expect(row).toBeVisible();
+
+  const actionBtn = row.getByRole("button", { name: "Log Ch 42" });
+  const clickedAt = Date.now();
+  await actionBtn.click();
+
+  await expect(actionBtn.locator(".spinner")).toBeVisible();
+  await expect(page.getByText(`${item.title} +1 Ch`, { exact: true })).toBeVisible();
+  expect(Date.now() - clickedAt).toBeGreaterThanOrEqual(550);
+  await expect(row.getByRole("button", { name: "Caught up" })).toBeDisabled();
+  await expect(row.getByRole("link", { name: "Open source" })).toHaveAttribute(
+    "href",
+    "https://example.com/solo-test",
+  );
+});
+
+test("navigating from root landing page activates transition feedback and distinct sidebar icons", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.route("**/api/home*", async (route) => {
+    await new Promise((r) => setTimeout(r, 250));
+    await route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          featured: null,
+          continue_items: [],
+          updates: [],
+          activity: [],
+          rhythm: [],
+          partial_failures: [],
+        },
+      },
+    });
+  });
+
+  await page.getByRole("link", { name: "Back to your stories", exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { name: /Your next chapter/ })).toBeVisible({
+    timeout: 15000,
+  });
+
+  const libraryIcon = await page.locator('a[href="/library"] svg').first().getAttribute("class");
+  const novelsIcon = await page.locator('a[href="/novels"] svg').first().getAttribute("class");
+  expect(libraryIcon).toBeTruthy();
+  expect(novelsIcon).toBeTruthy();
+  expect(libraryIcon).not.toEqual(novelsIcon);
 });

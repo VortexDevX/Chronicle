@@ -1,33 +1,185 @@
-.scene { position: relative; width: 100%; height: 590px; margin: 0; isolation: isolate; }
-.orbit { position: absolute; inset: 9% 0 13% 23%; border-radius: 50% 50% 3px 3px; background: var(--bg-raised); border: 1px solid var(--border-strong); background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px); background-size: 7px 7px; rotate: 7deg; }
-.panelTop { position: absolute; top: 12%; left: 2%; width: 59%; height: 36%; background: var(--bg-raised); border: 7px solid var(--bg-card); outline: 1px solid var(--border-strong); box-shadow: 6px 8px 0 var(--paper-shadow); rotate: -7deg; overflow: hidden; z-index: 1; }
-.panelBottom { position: absolute; top: 52%; left: 3%; width: 49%; height: 31%; background: var(--bg-raised); border: 7px solid var(--bg-card); outline: 1px solid var(--border-strong); box-shadow: 5px 7px 0 var(--paper-shadow); rotate: 6deg; overflow: hidden; z-index: 3; }
-.panelSvg, .leadSvg { display: block; width: 100%; height: 100%; }
-.panelTop > span, .panelBottom > span { position: absolute; left: 0; bottom: 0; padding: 7px 10px; background: var(--bg-card); border-top: 1px solid var(--border-strong); border-right: 1px solid var(--border-strong); color: var(--text-primary); font: 500 10px var(--font-mono); letter-spacing: .04em; }
-.panelBottom > span { left: -1px; right: -1px; text-align: center; bottom: -1px; border-right: 0; }
-.lead { position: absolute; right: -2%; top: 1%; width: 56%; height: 85%; z-index: 2; overflow: hidden; filter: drop-shadow(3px 6px 0 #30223e1c); }
-.caption { position: absolute; right: 1%; top: 79%; z-index: 4; rotate: -5deg; padding: 10px 14px; background: var(--action); color: var(--text-invert); border: 1px solid var(--border-strong); box-shadow: 4px 5px 0 var(--paper-shadow); font: 700 23px/1.1 var(--font-display); }
-.credits { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--text-secondary); font: 400 10px/1.8 var(--font-mono); text-align: center; }
+.scene {
+  position: relative;
+  width: 100%;
+  height: 590px;
+  margin: 0;
+  isolation: isolate;
+}
+.orbit {
+  position: absolute;
+  inset: 9% 0 13% 23%;
+  border-radius: 50% 50% 3px 3px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
+  background-size: 7px 7px;
+  rotate: 7deg;
+}
+.panelTop {
+  position: absolute;
+  top: 12%;
+  left: 2%;
+  width: 59%;
+  height: 36%;
+  background: var(--bg-raised);
+  border: 7px solid var(--bg-card);
+  outline: 1px solid var(--border-strong);
+  box-shadow: 6px 8px 0 var(--paper-shadow);
+  rotate: -7deg;
+  overflow: hidden;
+  z-index: 1;
+}
+.panelBottom {
+  position: absolute;
+  top: 52%;
+  left: 3%;
+  width: 49%;
+  height: 31%;
+  background: var(--bg-raised);
+  border: 7px solid var(--bg-card);
+  outline: 1px solid var(--border-strong);
+  box-shadow: 5px 7px 0 var(--paper-shadow);
+  rotate: 6deg;
+  overflow: hidden;
+  z-index: 3;
+}
+.panelSvg,
+.leadSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.panelTop > span,
+.panelBottom > span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 7px 10px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.panelBottom > span {
+  left: -1px;
+  right: -1px;
+  text-align: center;
+  bottom: -1px;
+  border-right: 0;
+}
+.lead {
+  position: absolute;
+  right: -2%;
+  top: 1%;
+  width: 56%;
+  height: 85%;
+  z-index: 2;
+  overflow: hidden;
+  filter: drop-shadow(3px 6px 0 #30223e1c);
+}
+.caption {
+  position: absolute;
+  right: 1%;
+  top: 79%;
+  z-index: 4;
+  rotate: -5deg;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--action);
+  color: var(--text-invert);
+  border: 1px solid var(--border-strong);
+  box-shadow: 4px 5px 0 var(--paper-shadow);
+  font: 700 22px/1.1 var(--font-display);
+}
+.credits {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--text-secondary);
+  font: 400 10px/1.8 var(--font-mono);
+  text-align: center;
+}
 @media (max-width: 1100px) {
-  .scene { height: 520px; }
-  .lead { width: 58%; top: 4%; height: 82%; }
-  .panelTop { top: 17%; height: 31%; }
-  .panelBottom { height: 29%; }
-  .caption { font-size: 21px; }
+  .scene {
+    height: 520px;
+  }
+  .lead {
+    width: 58%;
+    top: 4%;
+    height: 82%;
+  }
+  .panelTop {
+    top: 17%;
+    height: 31%;
+  }
+  .panelBottom {
+    height: 29%;
+  }
+  .caption {
+    font-size: 20px;
+  }
 }
 @media (max-width: 800px) {
-  .scene { max-width: 570px; margin-inline: auto; height: 560px; }
-  .lead { top: 0; height: 86%; }
-  .panelTop { top: 12%; height: 34%; }
-  .panelBottom { height: 31%; }
+  .scene {
+    max-width: 570px;
+    margin-inline: auto;
+    height: 560px;
+  }
+  .lead {
+    top: 0;
+    height: 86%;
+  }
+  .panelTop {
+    top: 12%;
+    height: 34%;
+  }
+  .panelBottom {
+    height: 31%;
+  }
 }
 @media (max-width: 480px) {
-  .scene { height: 400px; }
-  .lead { height: 84%; }
-  .panelTop { border-width: 5px; height: 32%; top: 14%; }
-  .panelBottom { border-width: 5px; height: 29%; }
-  .panelTop > span, .panelBottom > span { font-size: 8px; padding: 5px; }
-  .caption { top: 77%; font-size: 19px; padding: 8px 10px; }
-  .credits { font-size: 9px; }
+  .scene {
+    height: 400px;
+  }
+  .lead {
+    height: 84%;
+  }
+  .panelTop {
+    border-width: 5px;
+    height: 32%;
+    top: 14%;
+  }
+  .panelBottom {
+    border-width: 5px;
+    height: 29%;
+  }
+  .panelTop > span,
+  .panelBottom > span {
+    font-size: 8px;
+    padding: 5px;
+  }
+  .caption {
+    top: 77%;
+    font-size: 17px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .credits {
+    font-size: 9px;
+  }
 }
-@media (max-width: 350px) { .scene { height: 340px; } }
+@media (max-width: 350px) {
+  .scene {
+    height: 340px;
+  }
+}

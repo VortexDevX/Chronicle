@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, Check, ChevronLeft, ChevronRight, ScanLine, Search, X } from "lucide-react";
 import { ReaderBookmarkModal, ReaderDrawer, ReaderToolbar } from "@/components/novels/ReaderPanels";
+import { PageLoader } from "@/components/PageLoader";
 import { defaultSettings, type NovelView, type ReaderSettings } from "./types";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { readerFonts } from "@/lib/novels/reader-settings";
@@ -322,10 +323,7 @@ export default function Reader({ slug, chapterNumber }: { slug: string; chapterN
         {saved}
       </p>
       {!chapter && !error && (
-        <div className="reader-loading">
-          <i />
-          <span>Opening chapter…</span>
-        </div>
+        <PageLoader label="Opening chapter" detail="Preparing the reading page" compact />
       )}
       {focused && (
         <button

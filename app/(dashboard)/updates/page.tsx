@@ -16,6 +16,7 @@ import {
 import type { MediaItem, UpdateFeedItem, UpdatesPayload } from "@/types/media";
 import { useMediaStore } from "@/store/mediaStore";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { MediaArtwork } from "@/components/MediaArtwork";
 import { relativeTime } from "@/utils/format";
@@ -41,13 +42,16 @@ export default function UpdatesPage() {
   const setActiveRoute = useMediaStore((state) => state.setActiveRoute);
   const openModal = useMediaStore((state) => state.openModal);
   const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
-  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const { toast, confirm } = useFeedback();
   const [payload, setPayload] = useState<UpdatesPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<{
+    id: string;
+    mode: "next" | "catchup";
+  } | null>(null);
   const [catchingUpAll, setCatchingUpAll] = useState(false);
+  const pendingId = pendingAction?.id ?? null;
 
   const loadUpdates = useCallback(async () => {
     setError("");
@@ -65,67 +69,61 @@ export default function UpdatesPage() {
     loadUpdates();
   }, [loadUpdates, setActiveRoute]);
 
-  const patchUpdatesPayload = useCallback((id: string, patch: Partial<MediaItem>) => {
-    setPayload((curr) => {
-      if (!curr) return curr;
-      return {
-        ...curr,
-        items: curr.items
-          .map((entry) => {
-            if (entry._id !== id) return entry;
-            const merged = { ...entry, ...patch };
-            const remote = merged.latest_remote_progress ?? 0;
-            const unreadDelta = Math.max(
-              0,
-              Math.round((remote - merged.progress_current) * 1000) / 1000,
-            );
-            return { ...merged, unread_delta: unreadDelta };
-          })
-          .filter((entry) => entry.unread_delta > 0),
-        tracker_errors: curr.tracker_errors.map((entry) =>
-          entry._id === id ? { ...entry, ...patch } : entry,
-        ),
-      };
-    });
-  }, []);
+  const patchUpdatesPayload = useCallback(
+    (id: string, patch: Partial<MediaItem>, options?: { removeWhenCaughtUp?: boolean }) => {
+      setPayload((curr) => {
+        if (!curr) return curr;
+        const mapped = curr.items.map((entry) => {
+          if (entry._id !== id) return entry;
+          const merged = { ...entry, ...patch };
+          const remote = merged.latest_remote_progress ?? 0;
+          const unreadDelta = Math.max(
+            0,
+            Math.round((remote - merged.progress_current) * 1000) / 1000,
+          );
+          return { ...merged, unread_delta: unreadDelta };
+        });
+        return {
+          ...curr,
+          items: options?.removeWhenCaughtUp
+            ? mapped.filter((entry) => entry.unread_delta > 0)
+            : mapped,
+          tracker_errors: curr.tracker_errors.map((entry) =>
+            entry._id === id ? { ...entry, ...patch } : entry,
+          ),
+        };
+      });
+    },
+    [],
+  );
 
   const logNext = async (item: MediaItem) => {
-    if (pendingId) return;
+    if (pendingAction) return;
     const incremented = Math.round((item.progress_current + 1) * 1000) / 1000;
     const next = item.progress_total > 0 ? Math.min(item.progress_total, incremented) : incremented;
     if (next === item.progress_current) return;
 
-    const prevPayload = payload;
-    const storeState = useMediaStore.getState();
-    const storeSnapshot = {
-      media: storeState.media,
-      total: storeState.total,
-      detailsMedia: storeState.detailsMedia,
-    };
-
-    setPendingId(item._id);
-    patchUpdatesPayload(item._id, { progress_current: next });
-    patchMediaItem(item._id, { progress_current: next });
+    setPendingAction({ id: item._id, mode: "next" });
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: next }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: next }),
+        }),
+      );
       patchUpdatesPayload(item._id, updated);
       patchMediaItem(item._id, updated);
       toast(`${item.title} +1 ${shortUnit(item.media_type)}`, "success");
     } catch (err) {
-      setPayload(prevPayload);
-      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Progress update failed"), "error");
     } finally {
-      setPendingId(null);
+      setPendingAction(null);
     }
   };
 
   const catchUp = async (item: MediaItem, targetProgress: number) => {
-    if (pendingId) return;
+    if (pendingAction) return;
     const approved = await confirm({
       title: `Catch up ${item.title}?`,
       message: `Advance progress from ${item.progress_current} to ${targetProgress} ${progressUnit(item.media_type)}?`,
@@ -133,37 +131,27 @@ export default function UpdatesPage() {
     });
     if (!approved) return;
 
-    const prevPayload = payload;
-    const storeState = useMediaStore.getState();
-    const storeSnapshot = {
-      media: storeState.media,
-      total: storeState.total,
-      detailsMedia: storeState.detailsMedia,
-    };
-
-    setPendingId(item._id);
-    patchUpdatesPayload(item._id, { progress_current: targetProgress });
-    patchMediaItem(item._id, { progress_current: targetProgress });
+    setPendingAction({ id: item._id, mode: "catchup" });
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: targetProgress }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: targetProgress }),
+        }),
+      );
       patchUpdatesPayload(item._id, updated);
       patchMediaItem(item._id, updated);
       toast(`Caught up ${item.title} to ${targetProgress}`, "success");
     } catch (err) {
-      setPayload(prevPayload);
-      restoreMediaSnapshot(storeSnapshot);
       toast(getErrorMessage(err, "Catch up failed"), "error");
     } finally {
-      setPendingId(null);
+      setPendingAction(null);
     }
   };
 
   const catchUpAll = async () => {
-    const items = payload?.items || [];
+    const items = (payload?.items || []).filter((entry) => progressSummary(entry).unread > 0);
     if (!items.length || catchingUpAll) return;
 
     const approved = await confirm({
@@ -185,7 +173,7 @@ export default function UpdatesPage() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ progress_current: target }),
             });
-            patchUpdatesPayload(item._id, updated);
+            patchUpdatesPayload(item._id, updated, { removeWhenCaughtUp: true });
             patchMediaItem(item._id, updated);
             successCount++;
           } catch {
@@ -205,16 +193,20 @@ export default function UpdatesPage() {
     }
   };
 
+  const unreadItems = useMemo(
+    () => (payload?.items || []).filter((item) => progressSummary(item).unread > 0),
+    [payload?.items],
+  );
+
   const breakdown = useMemo(() => {
-    const items = payload?.items || [];
     const counts: Record<string, number> = {};
-    for (const item of items) {
+    for (const item of unreadItems) {
       counts[item.media_type] = (counts[item.media_type] || 0) + 1;
     }
     return Object.entries(counts)
       .map(([type, count]) => `${count} ${type.toLowerCase()}`)
       .join(" · ");
-  }, [payload?.items]);
+  }, [unreadItems]);
 
   if (loading && !payload) {
     return (
@@ -264,8 +256,8 @@ export default function UpdatesPage() {
           <div className="updates-summary-text">
             <span>Updates Inbox</span>
             <h2>
-              {items.length
-                ? `${items.length} ${items.length === 1 ? "title has" : "titles have"} new releases`
+              {unreadItems.length
+                ? `${unreadItems.length} ${unreadItems.length === 1 ? "title has" : "titles have"} new releases`
                 : "You are fully caught up"}
             </h2>
             <p>
@@ -275,7 +267,7 @@ export default function UpdatesPage() {
           </div>
         </div>
         <div className="updates-summary-actions">
-          {items.length > 0 && (
+          {unreadItems.length > 0 && (
             <button
               className="btn-ghost updates-catchup-all"
               onClick={catchUpAll}
@@ -307,7 +299,7 @@ export default function UpdatesPage() {
               <span>Unread releases</span>
               <h2>Ready when you are</h2>
             </div>
-            <strong>{items.length}</strong>
+            <strong>{unreadItems.length}</strong>
           </div>
           {items.length ? (
             items.map((item: UpdateFeedItem) => {
@@ -317,7 +309,11 @@ export default function UpdatesPage() {
               const trackerUrl = item.tracker_url ? normalizePublicHttpUrl(item.tracker_url) : null;
               const latestRemote = item.latest_remote_progress ?? item.progress_current;
               const unread = progressSummary(item).unread;
+              const isCaughtUp = unread <= 0;
               const hasMultiple = unread > 1;
+              const isPendingCatchUp =
+                pendingAction?.id === item._id && pendingAction.mode === "catchup";
+              const isPendingNext = pendingAction?.id === item._id && pendingAction.mode === "next";
 
               return (
                 <article className="update-row" key={item._id}>
@@ -342,14 +338,19 @@ export default function UpdatesPage() {
                     </p>
 
                     <div className="update-row-actions">
-                      {hasMultiple ? (
+                      {isCaughtUp ? (
+                        <button className="btn-secondary" disabled>
+                          <Check size={15} />
+                          Caught up
+                        </button>
+                      ) : hasMultiple ? (
                         <>
                           <button
                             className="btn-primary"
                             onClick={() => catchUp(item, latestRemote)}
                             disabled={pendingId === item._id}
                           >
-                            {pendingId === item._id ? (
+                            {isPendingCatchUp ? (
                               <span className="spinner" />
                             ) : (
                               <FastForward size={15} />
@@ -361,7 +362,7 @@ export default function UpdatesPage() {
                             onClick={() => logNext(item)}
                             disabled={pendingId === item._id}
                           >
-                            +1
+                            {isPendingNext ? <span className="spinner" /> : "+1"}
                           </button>
                         </>
                       ) : (
@@ -370,11 +371,7 @@ export default function UpdatesPage() {
                           onClick={() => logNext(item)}
                           disabled={pendingId === item._id}
                         >
-                          {pendingId === item._id ? (
-                            <span className="spinner" />
-                          ) : (
-                            <Plus size={15} />
-                          )}
+                          {isPendingNext ? <span className="spinner" /> : <Plus size={15} />}
                           Log {shortUnit(item.media_type)} {formatProgress(latestRemote)}
                         </button>
                       )}
@@ -406,8 +403,19 @@ export default function UpdatesPage() {
                   </div>
 
                   <div className="update-delta">
-                    <strong>+{formatProgress(unread)}</strong>
-                    <span>{progressUnit(item.media_type)}</span>
+                    {isCaughtUp ? (
+                      <>
+                        <strong>
+                          <Check size={16} />
+                        </strong>
+                        <span>Caught up</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>+{formatProgress(unread)}</strong>
+                        <span>{progressUnit(item.media_type)}</span>
+                      </>
+                    )}
                   </div>
                 </article>
               );

@@ -8,6 +8,7 @@ import { MediaArtwork } from "./MediaArtwork";
 import { useFeedback } from "./FeedbackProvider";
 import type { MediaItem } from "@/types/media";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
 import { normalizePublicHttpUrl } from "@/lib/publicUrl";
 import { useMediaStore } from "@/store/mediaStore";
 import { formatProgress, progressSummary } from "@/utils/progress";
@@ -19,40 +20,33 @@ export function MediaDetails({ media, onClose }: { media: MediaItem; onClose: ()
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const patchMediaItem = useMediaStore((state) => state.patchMediaItem);
-  const restoreMediaSnapshot = useMediaStore((state) => state.restoreMediaSnapshot);
   const edit = useMediaStore((state) => state.openModal);
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const p = progressSummary(item);
   const source = normalizePublicHttpUrl(item.watch_url || item.tracker_url || "");
 
   const saveProgress = async (target: number) => {
     if (pending) return;
-    const prevItem = item;
-    const state = useMediaStore.getState();
-    const snapshot = {
-      media: state.media,
-      total: state.total,
-      detailsMedia: state.detailsMedia,
-    };
-
     setPending(true);
     setError("");
     setSaved(false);
-    setItem((old) => ({ ...old, progress_current: target }));
-    patchMediaItem(item._id, { progress_current: target });
 
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: target }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${item._id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: target }),
+        }),
+      );
       setItem(updated);
       patchMediaItem(item._id, updated);
       setSaved(true);
+      toast(
+        `${item.title} · ${p.shortUnit}. ${formatProgress(updated.progress_current)}`,
+        "success",
+      );
     } catch (err) {
-      setItem(prevItem);
-      restoreMediaSnapshot(snapshot);
       setError(getErrorMessage(err, "Could not save progress. Try again."));
     } finally {
       setPending(false);

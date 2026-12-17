@@ -6,7 +6,7 @@ export function StorySceneLeadPlate() {
     <div className={styles.lead}>
       <svg
         className={styles.leadSvg}
-        viewBox="0 0 340 460"
+        viewBox="24 12 292 406"
         preserveAspectRatio="xMidYMid meet"
         fill="none"
         aria-hidden="true"
@@ -223,6 +223,20 @@ export function StorySceneLeadPlate() {
             strokeWidth="1.2"
           />
           <rect x="130" y="230" width="42" height="6" rx="3" fill="var(--accent)" />
+        </g>
+
+        {/* Subtle ruled colophon index bars along lower plate edge */}
+        <g opacity="0.85">
+          <line
+            x1="76"
+            y1="342"
+            x2="264"
+            y2="342"
+            stroke="var(--border-strong)"
+            strokeWidth="1.4"
+          />
+          <rect x="76" y="352" width="44" height="5" rx="2.5" fill="var(--accent-soft)" />
+          <rect x="128" y="352" width="28" height="5" rx="2.5" fill="var(--border-strong)" />
         </g>
 
         {/* Hanging silk bookmark ribbon from top folio */}

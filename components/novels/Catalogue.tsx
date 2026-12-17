@@ -13,6 +13,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
+import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import type { NovelView } from "./types";
 
@@ -101,6 +102,10 @@ export default function Catalogue() {
     } finally {
       setAdding("");
     }
+  }
+
+  if (!data && !error) {
+    return <PageLoader label="Opening the reading room" detail="Loading light novels" compact />;
   }
 
   return (
@@ -211,12 +216,6 @@ export default function Catalogue() {
             <p className="novel-alert" role="status">
               {message}
             </p>
-          )}
-          {!data && !error && (
-            <div className="novel-loading">
-              <i />
-              <span>Opening archive…</span>
-            </div>
           )}
           {data && !items.length && (
             <div className="novel-empty">

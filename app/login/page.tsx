@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { EditorialArt } from "@/components/illustrations/EditorialArt";
+import { LinkPendingIndicator } from "@/components/LinkPendingIndicator";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useMediaStore } from "@/store/mediaStore";
 
@@ -76,6 +77,7 @@ export default function LoginPage() {
       return;
     }
 
+    let navigatingAway = false;
     try {
       setLoading(true);
       setError("");
@@ -112,11 +114,14 @@ export default function LoginPage() {
         localStorage.setItem("chronicle_has_session", "true");
       } catch {}
       persistNativeSessionCookies();
+      navigatingAway = true;
       router.push("/home");
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unexpected error occurred");
     } finally {
-      setLoading(false);
+      if (!navigatingAway) {
+        setLoading(false);
+      }
     }
   };
 
@@ -128,6 +133,7 @@ export default function LoginPage() {
       <div className="auth-story">
         <Link href="/" aria-label="Chronicle The story continues home">
           <Brand />
+          <LinkPendingIndicator />
         </Link>
         <span className="section-eyebrow">Your private story journal</span>
         <h2>
@@ -149,6 +155,7 @@ export default function LoginPage() {
           aria-label="Chronicle The story continues home"
         >
           <Brand />
+          <LinkPendingIndicator />
         </Link>
         <div className="auth-card-heading">
           <span className="section-eyebrow">

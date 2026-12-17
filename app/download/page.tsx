@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Download, ShieldCheck } from "lucide-react";
 import { MarketingFooter, MarketingHeader } from "@/components/marketing/MarketingChrome";
+import { LinkPendingIndicator } from "@/components/LinkPendingIndicator";
 import { verifyAuthToken } from "@/lib/auth";
 import { getAndroidRelease } from "@/lib/androidRelease";
 
@@ -64,6 +65,7 @@ export default async function DownloadPage() {
                 </a>
                 <Link className="simple-text-link" href={isAuthenticated ? "/library" : "/login"}>
                   {isAuthenticated ? "Open web library" : "Sign in to web"}
+                  <LinkPendingIndicator />
                 </Link>
               </div>
 

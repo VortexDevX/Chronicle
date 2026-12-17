@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Check, Layers3, BellRing, Bookmark } from "lucide-react";
 import styles from "./landing.module.css";
 import { StoryScene } from "@/components/marketing/StoryScene";
+import { LinkPendingIndicator } from "@/components/LinkPendingIndicator";
 import { JsonLd } from "@/components/marketing/JsonLd";
 import {
   LandingFinalAction,
@@ -199,6 +200,7 @@ export default async function LandingPage() {
               >
                 {isAuthenticated ? "Browse your library" : "Start your library"}{" "}
                 <ArrowRight size={17} aria-hidden="true" />
+                <LinkPendingIndicator />
               </Link>
             </div>
             <ul className={styles.formatList}>

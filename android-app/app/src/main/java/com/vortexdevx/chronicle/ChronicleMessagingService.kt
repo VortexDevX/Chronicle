@@ -8,7 +8,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -111,7 +110,7 @@ class ChronicleMessagingService : FirebaseMessagingService() {
         )
         val notification = Notification.Builder(this, PushConstants.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(Color.rgb(244, 63, 94))
+            .setColor(ContextCompat.getColor(this, R.color.chronicle_accent))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

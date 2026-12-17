@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellRing, BookOpen, Home, Layers3, Menu } from "lucide-react";
+import { BellRing, BookOpen, Home, Library, Menu } from "lucide-react";
+import { LinkPendingIndicator } from "./LinkPendingIndicator";
 
 export function MobileBottomNav({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) {
   const pathname = usePathname();
 
   const navLinks = [
     { path: "/home", label: "Home", icon: Home },
-    { path: "/library", label: "Library", icon: BookOpen },
+    { path: "/library", label: "Library", icon: Library },
     { path: "/updates", label: "Updates", icon: BellRing },
-    { path: "/novels", label: "Novels", icon: Layers3 },
+    { path: "/novels", label: "Novels", icon: BookOpen },
   ];
 
   return (
@@ -29,6 +30,7 @@ export function MobileBottomNav({ onOpenMobileMenu }: { onOpenMobileMenu: () => 
             >
               <Icon size={20} />
               <span>{item.label}</span>
+              <LinkPendingIndicator />
             </Link>
           );
         })}

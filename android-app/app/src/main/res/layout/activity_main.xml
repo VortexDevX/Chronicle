@@ -16,7 +16,8 @@
         android:layout_height="3dp"
         android:layout_gravity="top"
         android:max="100"
-        android:progressTint="@color/chronicle_rose"
+        android:progressTint="@color/chronicle_accent"
+        android:progressBackgroundTint="@color/chronicle_border"
         android:visibility="gone" />
 
     <LinearLayout
@@ -51,7 +52,7 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="24dp"
-            android:backgroundTint="@color/chronicle_rose"
+            android:backgroundTint="@color/chronicle_accent"
             android:minWidth="120dp"
             android:text="@string/retry"
             android:textColor="@android:color/white" />

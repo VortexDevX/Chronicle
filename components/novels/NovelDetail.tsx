@@ -14,6 +14,7 @@ import {
   Search,
   Share2,
 } from "lucide-react";
+import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { useMediaStore } from "@/store/mediaStore";
 import type { NovelView } from "./types";
@@ -79,12 +80,7 @@ export default function NovelDetail({ slug }: { slug: string }) {
   const readChapter = novel ? Math.min(novel.totalChapters, Math.max(1, current || 1)) : 1;
 
   if (!novel && !error)
-    return (
-      <div className="novel-detail-loading">
-        <i />
-        <p>Loading novel…</p>
-      </div>
-    );
+    return <PageLoader label="Opening novel" detail="Loading chapters and details" compact />;
   if (!novel)
     return (
       <div className="novel-empty">

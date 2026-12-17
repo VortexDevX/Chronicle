@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="chronicle_background">#0D0B0D</color>
-    <color name="chronicle_rose">#F43F5E</color>
+    <color name="chronicle_background">#19151F</color>
+    <color name="chronicle_accent">#735299</color>
+    <color name="chronicle_lilac">#C5B0EA</color>
     <color name="chronicle_launcher_background">#F7F5F0</color>
-    <color name="chronicle_text">#FFF7F8</color>
-    <color name="chronicle_muted">#BDAFB4</color>
-    <color name="chronicle_panel">#171419</color>
-    <color name="chronicle_border">#39313A</color>
-    <color name="chronicle_green">#4ADE80</color>
-    <color name="chronicle_amber">#FBBF24</color>
+    <color name="chronicle_text">#F1EAF5</color>
+    <color name="chronicle_muted">#AA9AB9</color>
+    <color name="chronicle_panel">#241E2E</color>
+    <color name="chronicle_border">#382D47</color>
+    <color name="chronicle_green">#A3D5B8</color>
+    <color name="chronicle_amber">#E5C08E</color>
 </resources>

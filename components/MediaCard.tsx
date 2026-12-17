@@ -45,20 +45,15 @@ export function MediaCard({
 }) {
   const openDetails = useMediaStore((state) => state.openDetails);
   const [pending, setPending] = useState(false);
-  const [optimistic, setOptimistic] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
-  const current = optimistic ?? m.progress_current;
-  const p = progressSummary(m, current);
+  const p = progressSummary(m);
   const status = m.status === "Watching/Reading" ? "Active" : m.status;
-  const canIncrement = status === "Active" && !!onIncrement && p.next > current;
+  const canIncrement = status === "Active" && !!onIncrement && p.next > m.progress_current;
   const tracker = normalizePublicHttpUrl(m.watch_url || m.tracker_url || "");
 
-  useEffect(() => {
-    setOptimistic(null);
-  }, [m.progress_current]);
   useEffect(
     () => () => {
       if (savedTimer.current) clearTimeout(savedTimer.current);
@@ -70,14 +65,12 @@ export function MediaCard({
     if (!onIncrement || pending) return;
     setPending(true);
     setFailed(false);
-    setOptimistic(p.next);
     try {
       await onIncrement(m._id);
       setSaved(true);
       if (savedTimer.current) clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => setSaved(false), 1600);
     } catch {
-      setOptimistic(null);
       setSaved(false);
       setFailed(true);
     } finally {
@@ -186,14 +179,12 @@ export function MediaCard({
                   const target = m.latest_remote_progress!;
                   setPending(true);
                   setFailed(false);
-                  setOptimistic(target);
                   try {
                     await onCatchUp(m._id, target);
                     setSaved(true);
                     if (savedTimer.current) clearTimeout(savedTimer.current);
                     savedTimer.current = setTimeout(() => setSaved(false), 1600);
                   } catch {
-                    setOptimistic(null);
                     setSaved(false);
                     setFailed(true);
                   } finally {

@@ -14,11 +14,16 @@ import {
 import { useMediaList } from "@/hooks/useMediaList";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { buildMediaListCacheKey, getCachedMediaList } from "@/lib/client/mediaListCache";
+import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
 import { loadCoverCache } from "@/store/coverCache";
 import { useMediaStore } from "@/store/mediaStore";
 import type { MediaItem } from "@/types/media";
 
 const LIBRARY_VIEW_KEY = "chronicle:library-view:v1";
+
+function shortUnit(mediaType: string) {
+  return mediaType === "Anime" || mediaType === "Donghua" ? "Ep" : "Ch";
+}
 
 export default function LibraryPage() {
   const media = useMediaStore((state) => state.media);
@@ -130,24 +135,18 @@ export default function LibraryPage() {
       return;
     }
 
-    const storeState = useMediaStore.getState();
-    const snapshot = {
-      media: storeState.media,
-      total: storeState.total,
-      detailsMedia: storeState.detailsMedia,
-    };
-
     setPendingIds((prev) => new Set(prev).add(id));
-    patchMediaItem(id, { progress_current: nextProgress });
     try {
-      const updated = await apiRequest<MediaItem>(`/api/media?id=${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ progress_current: nextProgress }),
-      });
+      const updated = await withMinimumFeedbackDelay(() =>
+        apiRequest<MediaItem>(`/api/media?id=${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ progress_current: nextProgress }),
+        }),
+      );
       patchMediaItem(id, updated);
+      toast(`${item.title} +1 ${shortUnit(item.media_type)}`, "success");
     } catch (err) {
-      restoreMediaSnapshot(snapshot);
       toast(getErrorMessage(err, "Progress update failed"), "error");
       throw err;
     } finally {

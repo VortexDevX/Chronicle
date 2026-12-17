@@ -2,16 +2,19 @@
 
 import { ProfileAvatar } from "./ProfileAvatar";
 import { Brand } from "./Brand";
+import { LinkPendingIndicator } from "./LinkPendingIndicator";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArchiveX,
   BarChart3,
   BellRing,
+  Bookmark,
   BookOpen,
   Home,
   History,
   Layers3,
+  Library,
   LogOut,
   Settings,
   Smartphone,
@@ -26,7 +29,7 @@ export const NAV_GROUPS = [
     title: "MAIN",
     items: [
       { path: "/home", label: "Home", icon: Home },
-      { path: "/library", label: "Library", icon: BookOpen },
+      { path: "/library", label: "Library", icon: Library },
       { path: "/novels", label: "Novels", icon: BookOpen },
       { path: "/updates", label: "Updates", icon: BellRing },
     ],
@@ -34,7 +37,7 @@ export const NAV_GROUPS = [
   {
     title: "LIBRARY",
     items: [
-      { path: "/bookmarks", label: "Saved passages", icon: BookOpen },
+      { path: "/bookmarks", label: "Saved passages", icon: Bookmark },
       { path: "/shelves", label: "Shelves", icon: Layers3 },
       { path: "/droppedyard", label: "Droppedyard", icon: ArchiveX },
     ],
@@ -97,6 +100,7 @@ export function Sidebar({
           onClick={() => setMobileOpen(false)}
         >
           <Brand compact={collapsed && !mobileOpen} />
+          <LinkPendingIndicator />
         </Link>
         <span id="navigation-title" className="sr-only">
           Your Chronicle navigation
@@ -129,6 +133,7 @@ export function Sidebar({
                 >
                   <Icon size={19} />
                   <span className="rail-link-text">{item.label}</span>
+                  <LinkPendingIndicator />
                 </Link>
               );
             })}
