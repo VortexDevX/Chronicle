@@ -34,7 +34,7 @@ export const connectDB = async () => {
         connectTimeoutMS: DB_CONNECT_TIMEOUT_MS,
         serverSelectionTimeoutMS: DB_CONNECT_TIMEOUT_MS,
         maxPoolSize: 10,
-        minPoolSize: 0,
+        minPoolSize: 1,
         bufferCommands: false,
       })
       .then((conn) => {

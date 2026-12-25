@@ -300,7 +300,7 @@ body:has(.nav-link-pending.is-pending)::before {
   background-size: 200% 100%;
   box-shadow: 0 1px 10px var(--accent-glow);
   animation:
-    nav-bar-show 70ms ease forwards,
+    nav-bar-show 90ms ease 120ms forwards,
     nav-bar-slide 900ms linear infinite;
 }
 
@@ -322,7 +322,7 @@ body:has(.nav-link-pending.is-pending)::after {
   font: 600 11px/1.2 var(--font-mono);
   letter-spacing: 0.04em;
   opacity: 0;
-  animation: nav-bar-show 90ms ease 40ms forwards;
+  animation: nav-bar-show 100ms ease 240ms forwards;
 }
 
 @keyframes nav-bar-show {

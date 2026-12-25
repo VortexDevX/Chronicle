@@ -9,6 +9,11 @@ import { ShelfFormModal } from "@/components/shelves/ShelfFormModal";
 import { ShelfTitlesModal } from "@/components/shelves/ShelfTitlesModal";
 import { ShelvesOverview } from "@/components/shelves/ShelvesOverview";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 import { loadCoverCache } from "@/store/coverCache";
 import { useMediaStore } from "@/store/mediaStore";
 import type { MediaItem, Shelf } from "@/types/media";
@@ -43,12 +48,20 @@ export default function ShelvesPage() {
   const { toast, confirm } = useFeedback();
 
   const fetchShelves = useCallback(async () => {
+    const cached = getCachedRouteData<Shelf[]>("shelves:list");
+    const generation = getRouteDataCacheGeneration();
+    if (cached) {
+      setShelves(cached);
+      setLoading(false);
+    }
     setLoadError("");
     try {
       const data = await apiRequest<{ items?: Shelf[] }>("/api/shelves", {
         cache: "no-store",
       });
-      setShelves(data.items || []);
+      const items = data.items || [];
+      setCachedRouteData("shelves:list", items, generation);
+      setShelves(items);
     } catch (err) {
       setLoadError(getErrorMessage(err, "Shelves could not load"));
     } finally {
@@ -58,16 +71,26 @@ export default function ShelvesPage() {
 
   const fetchShelfMedia = useCallback(
     async (shelfId: string) => {
-      setShelfLoading(true);
+      const cacheKey = `shelves:detail:${shelfId}`;
+      const cached = getCachedRouteData<MediaItem[]>(cacheKey);
+      const generation = getRouteDataCacheGeneration();
+      if (cached) {
+        setShelfMedia(cached);
+        setSelectedShelfMediaIds(new Set(cached.map((m) => m._id)));
+        setShelfLoading(false);
+      } else {
+        setShelfLoading(true);
+      }
       try {
         const data = await apiRequest<{ items?: MediaItem[] }>(`/api/shelves?id=${shelfId}`, {
           cache: "no-store",
         });
         const items = Array.isArray(data.items) ? data.items : [];
+        setCachedRouteData(cacheKey, items, generation);
         setShelfMedia(items);
         setSelectedShelfMediaIds(new Set(items.map((m) => m._id)));
       } catch (err) {
-        setShelfMedia([]);
+        if (!cached) setShelfMedia([]);
         toast(getErrorMessage(err, "Shelf could not load"), "error");
       } finally {
         setShelfLoading(false);
@@ -110,6 +133,27 @@ export default function ShelvesPage() {
   const updateViewMode = (mode: MediaViewMode) => {
     setViewMode(mode);
     window.localStorage.setItem(SHELF_VIEW_KEY, mode);
+  };
+
+  const handleSelectShelf = (shelf: Shelf) => {
+    const cached = getCachedRouteData<MediaItem[]>(`shelves:detail:${shelf._id}`);
+    if (cached) {
+      setShelfMedia(cached);
+      setSelectedShelfMediaIds(new Set(cached.map((m) => m._id)));
+      setShelfLoading(false);
+    } else {
+      setShelfMedia([]);
+      setSelectedShelfMediaIds(new Set());
+      setShelfLoading(true);
+    }
+    setActiveShelf(shelf);
+  };
+
+  const handleBackToOverview = () => {
+    setActiveShelf(null);
+    setShelfMedia([]);
+    setSelectedShelfMediaIds(new Set());
+    setShelfLoading(false);
   };
 
   const handleOpenCreate = () => {
@@ -238,7 +282,7 @@ export default function ShelvesPage() {
         shelfLoading={shelfLoading}
         viewMode={viewMode}
         isDeleting={deleteLoading === activeShelf._id}
-        onBack={() => setActiveShelf(null)}
+        onBack={handleBackToOverview}
         onEditShelf={handleOpenEdit}
         onDeleteShelf={handleDeleteShelf}
         onUpdateViewMode={updateViewMode}
@@ -266,7 +310,7 @@ export default function ShelvesPage() {
       <ShelvesOverview
         shelves={shelves}
         deleteLoadingId={deleteLoading}
-        onSelectShelf={setActiveShelf}
+        onSelectShelf={handleSelectShelf}
         onOpenCreate={handleOpenCreate}
         onOpenEdit={handleOpenEdit}
         onDeleteShelf={handleDeleteShelf}

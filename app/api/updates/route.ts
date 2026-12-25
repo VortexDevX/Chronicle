@@ -12,7 +12,9 @@ export async function GET(req: NextRequest) {
     const { userId, errorResponse } = await requireAuthUserId(req);
     if (!userId && errorResponse) return errorResponse;
 
-    const payload = await getUpdateFeed(new mongoose.Types.ObjectId(userId!));
+    const payload = await getUpdateFeed(new mongoose.Types.ObjectId(userId!), 100, {
+      includeCounts: true,
+    });
     return jsonOk(payload);
   } catch (err) {
     logInternalError("updates_handler_error", err, { route: "updates" });

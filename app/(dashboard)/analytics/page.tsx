@@ -20,6 +20,11 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 
 type AnalyticsData = {
   total: number;
@@ -65,7 +70,18 @@ export default function AnalyticsPage() {
   const [activityError, setActivityError] = useState("");
 
   const fetchAnalytics = useCallback(async () => {
-    setLoading(true);
+    const cached = getCachedRouteData<{
+      analytics: AnalyticsData;
+      activity: ActivityPayload | null;
+    }>("analytics");
+    const generation = getRouteDataCacheGeneration();
+    if (cached) {
+      setData(cached.analytics);
+      setActivity(cached.activity);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError("");
     setActivityError("");
     try {
@@ -74,6 +90,12 @@ export default function AnalyticsPage() {
         apiRequest<ActivityPayload>("/api/activity", { cache: "no-store" }),
       ]);
       if (analyticsResult.status === "rejected") throw analyticsResult.reason;
+      const nextActivity = activityResult.status === "fulfilled" ? activityResult.value : null;
+      setCachedRouteData(
+        "analytics",
+        { analytics: analyticsResult.value, activity: nextActivity },
+        generation,
+      );
       setData(analyticsResult.value);
       if (activityResult.status === "fulfilled") {
         setActivity(activityResult.value);

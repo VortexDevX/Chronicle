@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sliders, X } from "lucide-react";
 import { Dialog } from "@/components/Dialog";
 import { useFeedback } from "@/components/FeedbackProvider";
@@ -31,6 +31,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   const { toast, confirm } = useFeedback();
   const [activeSection, setActiveSection] = useState<SettingsSection>("account");
   const [dirty, setDirty] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState<ProfileSettingsFormData>(INITIAL_PROFILE_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -69,8 +70,15 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
     }));
   };
 
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [activeSection]);
+
+  const hasSaveableSettings = activeSection === "account" || activeSection === "notifications";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasSaveableSettings && !dirty) return;
     setSaving(true);
     setError("");
     setSuccess("");
@@ -216,7 +224,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 </button>
               ))}
             </div>
-            <div className="modal-scroll settings-modal-body">
+            <div className="modal-scroll settings-modal-body" ref={bodyRef}>
               <div className="settings-section-intro" key={activeSection}>
                 <span className="section-eyebrow">Your preferences</span>
                 <h3>{currentTab.heading}</h3>
@@ -257,6 +265,11 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             </div>
 
             <div className="modal-actions settings-modal-actions">
+              {!hasSaveableSettings && dirty && (
+                <span className="settings-unsaved-note" role="status">
+                  Unsaved changes in Account or Notifications.
+                </span>
+              )}
               <button
                 type="button"
                 className="btn-ghost settings-cancel-btn"
@@ -265,9 +278,11 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
               >
                 Close
               </button>
-              <button type="submit" className="btn-primary settings-save-btn" disabled={saving}>
-                {saving ? <span className="spinner" /> : "Save Changes"}
-              </button>
+              {hasSaveableSettings && (
+                <button type="submit" className="btn-primary settings-save-btn" disabled={saving}>
+                  {saving ? <span className="spinner" /> : "Save Changes"}
+                </button>
+              )}
             </div>
           </form>
         )}

@@ -23,6 +23,7 @@ export function MediaDetails({ media, onClose }: { media: MediaItem; onClose: ()
   const edit = useMediaStore((state) => state.openModal);
   const { confirm, toast } = useFeedback();
   const p = progressSummary(item);
+  const isCaughtUpToTracked = item.latest_remote_progress != null && p.unread === 0;
   const source = normalizePublicHttpUrl(item.watch_url || item.tracker_url || "");
 
   const saveProgress = async (target: number) => {
@@ -91,12 +92,18 @@ export function MediaDetails({ media, onClose }: { media: MediaItem; onClose: ()
           {["Active", "Watching/Reading"].includes(item.status) && (
             <div className="story-details-actions">
               <button
-                className="btn-primary"
+                className={isCaughtUpToTracked ? "btn-secondary" : "btn-primary"}
                 disabled={pending || p.next <= item.progress_current}
                 onClick={() => saveProgress(p.next)}
+                title={
+                  isCaughtUpToTracked
+                    ? "No newer tracked release yet. Click to log manually."
+                    : undefined
+                }
               >
                 {pending ? <span className="spinner" /> : <Plus size={17} />} Log {p.shortUnit}{" "}
                 {formatProgress(p.next)}
+                {isCaughtUpToTracked ? " manually" : ""}
               </button>
               {p.unread > 1 && (
                 <button

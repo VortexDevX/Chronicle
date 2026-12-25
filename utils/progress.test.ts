@@ -39,4 +39,15 @@ describe("story progress presentation", () => {
     expect(p.availability).toBe("Total not yet known");
     expect(p.unread).toBe(0);
   });
+  it("shows completion percentage instead of unknown total when total is known", () => {
+    const p = progressSummary({
+      ...item,
+      progress_current: 1,
+      progress_total: 12,
+      latest_remote_progress: null,
+    });
+    expect(p.label).toBe("Ch. 1 / 12");
+    expect(p.availability).toBe("8% complete");
+    expect(p.unread).toBe(0);
+  });
 });

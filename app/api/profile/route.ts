@@ -3,17 +3,26 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/lib/models";
 import { jsonOk, jsonError } from "@/lib/http";
 import { logInternalError } from "@/lib/log";
-import { requireAuthUserId } from "@/lib/guards";
+import { requireAuthUser, requireAuthUserId } from "@/lib/guards";
+import { invalidateAuthUserCache } from "@/lib/authCache";
 
 export async function GET(req: NextRequest) {
   try {
-    await connectDB();
-    const { userId, errorResponse } = await requireAuthUserId(req);
-    if (!userId && errorResponse) return errorResponse;
-
-    const user = await User.findById(userId).select(
+    const { userId, user, errorResponse } = await requireAuthUser<{
+      username?: string;
+      email?: string | null;
+      email_verified_at?: Date | null;
+      notifications_enabled?: boolean;
+      push_notifications_enabled?: boolean;
+      telegram_chat_id?: string | null;
+      created_at?: Date;
+      avatar_object_key?: string | null;
+      is_admin?: boolean;
+    }>(
+      req,
       "username email email_verified_at notifications_enabled push_notifications_enabled telegram_chat_id created_at avatar_object_key is_admin",
     );
+    if (!userId && errorResponse) return errorResponse;
 
     if (!user) {
       return jsonError("NOT_FOUND", "User not found", 404);
@@ -21,7 +30,7 @@ export async function GET(req: NextRequest) {
 
     return jsonOk({
       avatar_url: user.avatar_object_key
-        ? `/api/profile/avatar?v=${encodeURIComponent(user.avatar_object_key.split("/").pop())}`
+        ? `/api/profile/avatar?v=${encodeURIComponent(user.avatar_object_key.split("/").pop() || "")}`
         : null,
       is_admin: Boolean(user.is_admin),
       username: user.username,
@@ -108,6 +117,8 @@ export async function PUT(req: NextRequest) {
     if (!updated) {
       return jsonError("NOT_FOUND", "User not found", 404);
     }
+
+    invalidateAuthUserCache(userId!);
 
     return jsonOk({
       avatar_url: updated.avatar_object_key

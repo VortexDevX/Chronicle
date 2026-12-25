@@ -34,6 +34,7 @@ export default function Reader({ slug, chapterNumber }: { slug: string; chapterN
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const refresh = useMediaStore((s) => s.refreshMedia);
   const contentRef = useRef<HTMLElement>(null);
+  const loadedNovelSlugRef = useRef<string | null>(null);
 
   async function record() {
     setSaveError("");
@@ -51,23 +52,34 @@ export default function Reader({ slug, chapterNumber }: { slug: string; chapterN
     setError("");
     setChapter(undefined);
     setPage(0);
-    Promise.all([
-      apiRequest<Chapter>(`/api/novels/${slug}/chapter/${chapterNumber}`, {
-        signal: controller.signal,
-      }),
-      apiRequest<NovelView>(`/api/novels/${slug}`, {
-        signal: controller.signal,
-      }),
-    ])
-      .then(([c, n]) => {
+    if (loadedNovelSlugRef.current !== slug) {
+      setNovel(undefined);
+    }
+    apiRequest<Chapter>(`/api/novels/${slug}/chapter/${chapterNumber}`, {
+      signal: controller.signal,
+    })
+      .then((c) => {
         if (!controller.signal.aborted) {
           setChapter(c);
-          setNovel(n);
         }
       })
       .catch((e) => {
         if (!controller.signal.aborted) setError(getErrorMessage(e));
       });
+    if (loadedNovelSlugRef.current !== slug || retry > 0) {
+      apiRequest<NovelView>(`/api/novels/${slug}`, {
+        signal: controller.signal,
+      })
+        .then((n) => {
+          if (!controller.signal.aborted) {
+            loadedNovelSlugRef.current = slug;
+            setNovel(n);
+          }
+        })
+        .catch(() => {
+          // Allow chapter text to render even if chapter metadata fails to load.
+        });
+    }
     return () => controller.abort();
   }, [slug, chapterNumber, retry]);
   // One write per displayed chapter. No scroll listener, interval, percentage or timer.
@@ -344,7 +356,11 @@ export default function Reader({ slug, chapterNumber }: { slug: string; chapterN
               <div className="reader-margin-rule" />
               <p className="reader-eyebrow">YOUR PLACE</p>
               <p className="reader-chapter-number">{String(chapter.number).padStart(2, "0")}</p>
-              <p>of {novel?.totalChapters.toLocaleString()} chapters</p>
+              <p>
+                {novel?.totalChapters
+                  ? `of ${novel.totalChapters.toLocaleString()} chapters`
+                  : "Loading chapter count…"}
+              </p>
               <p className="reader-margin-author">{novel?.author}</p>
             </aside>
             <main className="reader-stage">
@@ -407,7 +423,9 @@ export default function Reader({ slug, chapterNumber }: { slug: string; chapterN
               <small>
                 {settings.mode === "paged"
                   ? `Page ${page + 1} of ${pageCount}`
-                  : `Chapter ${chapter.number} of ${novel?.totalChapters}`}
+                  : novel?.totalChapters
+                    ? `Chapter ${chapter.number} of ${novel.totalChapters}`
+                    : `Chapter ${chapter.number}`}
               </small>
             </span>
             <button

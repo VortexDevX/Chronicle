@@ -12,6 +12,7 @@ import {
 import { useMediaStore } from "@/store/mediaStore";
 
 const DEFAULT_PAGE_LIMIT = 24;
+const MEDIA_LIST_TIMEOUT_MS = 15_000;
 
 export function useMediaList(query: string, errorMessage: string) {
   const setMedia = useMediaStore((state) => state.setMedia);
@@ -27,6 +28,11 @@ export function useMediaList(query: string, errorMessage: string) {
       const controller = new AbortController();
       const requestId = ++requestRef.current;
       abortRef.current = controller;
+      let timedOut = false;
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, MEDIA_LIST_TIMEOUT_MS);
 
       const cacheKey = buildMediaListCacheKey(query, page, DEFAULT_PAGE_LIMIT);
       const startGeneration = getMediaListCacheGeneration();
@@ -53,10 +59,14 @@ export function useMediaList(query: string, errorMessage: string) {
           updateFilters({ page });
         }
       } catch (error) {
-        if (controller.signal.aborted) return;
-        setLoadError(getErrorMessage(error, errorMessage));
+        if (controller.signal.aborted && !timedOut) return;
+        if (requestRef.current !== requestId) return;
+        setLoadError(
+          timedOut ? "Request timed out. Please try again." : getErrorMessage(error, errorMessage),
+        );
       } finally {
-        if (!controller.signal.aborted && requestRef.current === requestId) {
+        window.clearTimeout(timeoutId);
+        if (requestRef.current === requestId && (!controller.signal.aborted || timedOut)) {
           setLoading(false);
         }
       }

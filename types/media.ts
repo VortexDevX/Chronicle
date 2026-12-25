@@ -106,6 +106,8 @@ export interface ActivityPayload {
 export interface UpdatesPayload {
   items: UpdateFeedItem[];
   tracker_errors: MediaItem[];
+  tracked_count?: number;
+  has_library_items?: boolean;
   partial_failures?: string[];
 }
 

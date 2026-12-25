@@ -6,6 +6,7 @@ import { PasswordResetToken, User } from "@/lib/models";
 import { jsonOk, jsonError } from "@/lib/http";
 import { getClientIp } from "@/lib/rateLimit";
 import { enforceRateLimit } from "@/lib/guards";
+import { invalidateAuthUserCache } from "@/lib/authCache";
 import { logInternalError } from "@/lib/log";
 
 const MIN_PASSWORD = 6;
@@ -84,6 +85,8 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return jsonError("INVALID_TOKEN", "Reset link is invalid or expired", 400);
     }
+
+    invalidateAuthUserCache(String(reset.user_id));
 
     return jsonOk({ success: true });
   } catch (err) {

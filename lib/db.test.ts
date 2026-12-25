@@ -42,7 +42,7 @@ describe("connectDB serverless pooling", () => {
       "mongodb://localhost:27017/chronicle-test",
       expect.objectContaining({
         maxPoolSize: 10,
-        minPoolSize: 0,
+        minPoolSize: 1,
         bufferCommands: false,
       }),
     );

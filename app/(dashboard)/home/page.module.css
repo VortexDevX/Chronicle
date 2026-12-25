@@ -178,6 +178,12 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.manualNote {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
 .detailsButton {
   display: grid;
   place-items: center;

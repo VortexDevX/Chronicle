@@ -34,15 +34,15 @@ export async function GET(req: NextRequest) {
         .sort(!all && status === "recent" ? { createdAt: -1, _id: -1 } : { title: 1 });
       if (!all) novelQuery.skip((page - 1) * 24).limit(24);
       else novelQuery.limit(10000);
-      const [novels, total, genres] = await Promise.all([
+      const [novels, total, genres, library] = await Promise.all([
         novelQuery.lean(),
         Novel.countDocuments(filter),
         Novel.distinct("genres", { uploadState: "ready" }),
+        MediaItem.find({
+          user_id: userId,
+          hosted_novel_slug: { $ne: null },
+        }).lean(),
       ]);
-      const library = await MediaItem.find({
-        user_id: userId,
-        hosted_novel_slug: { $in: novels.map((n) => n.slug) },
-      }).lean();
       const libraryBySlug = new Map(library.map((item) => [item.hosted_novel_slug, item]));
       return {
         items: novels.map(({ coverObjectKey, ...n }) => ({

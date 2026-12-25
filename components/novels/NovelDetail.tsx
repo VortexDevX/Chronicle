@@ -16,6 +16,11 @@ import {
 } from "lucide-react";
 import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 import { useMediaStore } from "@/store/mediaStore";
 import type { NovelView } from "./types";
 
@@ -27,10 +32,16 @@ export default function NovelDetail({ slug }: { slug: string }) {
   const [tab, setTab] = useState<"chapters" | "details">("chapters");
   const [page, setPage] = useState(1);
   const refresh = useMediaStore((s) => s.refreshMedia);
-  const load = useCallback(
-    () => apiRequest<NovelView>(`/api/novels/${slug}`).then(setNovel),
-    [slug],
-  );
+  const load = useCallback(() => {
+    const cacheKey = `novels:detail:${slug}`;
+    const cached = getCachedRouteData<NovelView>(cacheKey);
+    const generation = getRouteDataCacheGeneration();
+    if (cached) setNovel(cached);
+    return apiRequest<NovelView>(`/api/novels/${slug}`).then((next) => {
+      setCachedRouteData(cacheKey, next, generation);
+      setNovel(next);
+    });
+  }, [slug]);
   useEffect(() => {
     void load().catch((e) => setError(getErrorMessage(e)));
   }, [load]);

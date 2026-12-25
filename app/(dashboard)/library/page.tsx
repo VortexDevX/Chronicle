@@ -269,7 +269,7 @@ export default function LibraryPage() {
   };
 
   const handleLoadMore = () => {
-    if (hasMore && !loading) fetchMedia(page + 1, false);
+    if (hasMore && !loading && !isRefining) fetchMedia(page + 1, false);
   };
 
   const searchPending = search !== debouncedSearch;
@@ -309,6 +309,7 @@ export default function LibraryPage() {
         filterStatus={filterStatus}
         sortBy={sortBy}
         loading={loading}
+        isRefining={isRefining}
         mediaCount={media.length}
         total={total}
         hasFilters={hasFilters}
@@ -341,7 +342,7 @@ export default function LibraryPage() {
 
       {isRefining && (
         <div className="results-loading-strip" role="status">
-          <span className="spinner" /> Updating results...
+          <span className="spinner" /> Updating results — showing previous entries until ready.
         </div>
       )}
       {loadError && media.length > 0 && (
@@ -397,7 +398,11 @@ export default function LibraryPage() {
           </button>
         </div>
       ) : (
-        <div className={viewMode === "grid" ? "grid media-grid" : "library-media-list"}>
+        <div
+          className={viewMode === "grid" ? "grid media-grid" : "library-media-list"}
+          data-refining={isRefining ? "true" : undefined}
+          aria-busy={isRefining || undefined}
+        >
           {uniqueMedia.map((m, index) => (
             <MediaCard
               key={m._id}
@@ -417,7 +422,7 @@ export default function LibraryPage() {
       )}
       {hasMore && (
         <div className="load-more-wrap">
-          <button className="btn-ghost" onClick={handleLoadMore} disabled={loading}>
+          <button className="btn-ghost" onClick={handleLoadMore} disabled={loading || isRefining}>
             {loading ? (
               <>
                 <span className="spinner" /> Loading...

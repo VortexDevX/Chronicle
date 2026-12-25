@@ -88,8 +88,10 @@ export function ShelfDetailView({
           <div className="active-shelf-title-group">
             <div className="active-shelf-meta-row">
               <span className="active-shelf-pill">Curated Shelf</span>
-              <span className="active-shelf-count-tag">
-                {shelfMedia.length} {shelfMedia.length === 1 ? "title" : "titles"}
+              <span className="active-shelf-count-tag" aria-live="polite">
+                {shelfLoading
+                  ? "Loading count…"
+                  : `${shelfMedia.length} ${shelfMedia.length === 1 ? "title" : "titles"}`}
               </span>
             </div>
             <h1 className="active-shelf-title">{shelf.name}</h1>

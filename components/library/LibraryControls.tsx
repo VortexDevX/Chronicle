@@ -83,6 +83,7 @@ interface LibraryToolbarProps {
   filterStatus: string;
   sortBy: string;
   loading: boolean;
+  isRefining?: boolean;
   mediaCount: number;
   total: number;
   hasFilters: boolean;
@@ -104,6 +105,7 @@ export function LibraryToolbar({
   filterStatus,
   sortBy,
   loading,
+  isRefining = false,
   mediaCount,
   total,
   hasFilters,
@@ -211,10 +213,16 @@ export function LibraryToolbar({
         </div>
       )}
       <div className="library-action-row">
-        <span className="collection-count" role="status">
+        <span
+          className="collection-count"
+          role="status"
+          data-updating={isRefining ? "true" : undefined}
+        >
           {loading && !mediaCount
             ? "Opening your collection…"
-            : `${total} ${total === 1 ? "story" : "stories"}${hasFilters ? " found" : " in your library"}`}
+            : isRefining
+              ? "Updating count…"
+              : `${total} ${total === 1 ? "story" : "stories"}${hasFilters ? " found" : " in your library"}`}
         </span>
         <div className="library-view-actions">
           <div className="view-toggle" role="group" aria-label="Library view">

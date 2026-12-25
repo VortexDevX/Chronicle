@@ -1,7 +1,7 @@
 // Chronicle X – Service Worker
 // Network-first for pages and code, cache-first for images and fonts
 
-const CACHE_NAME = "chronicle-v7-paper-dusk";
+const CACHE_NAME = "chronicle-v8-fast-static";
 
 // App shell assets to pre-cache on install
 const APP_SHELL = [
@@ -52,23 +52,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App code: network-first so a new page never runs with an old stylesheet.
-  if (url.pathname.match(/\.(css|js)$/)) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
-
-  // Static images and fonts: cache-first
+  // Content-hashed static build assets, images, and fonts: cache-first for instant navigation.
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.match(/\.(png|jpg|jpeg|webp|svg|ico|woff2?|ttf|otf)$/)
@@ -85,6 +69,22 @@ self.addEventListener("fetch", (event) => {
             return response;
           })
       )
+    );
+    return;
+  }
+
+  // Non-hashed app code: network-first so updates never pair with stale scripts or styles.
+  if (url.pathname.match(/\.(css|js)$/)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }

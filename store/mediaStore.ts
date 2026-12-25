@@ -3,6 +3,7 @@ import { MediaItem } from "@/types/media";
 import { clearShelfPicker } from "@/lib/client/shelfPicker";
 import { clearProfileAvatarCache } from "@/lib/client/profileAvatar";
 import { clearMediaListCache } from "@/lib/client/mediaListCache";
+import { clearRouteDataCache } from "@/lib/client/routeDataCache";
 
 export interface GlobalStats {
   total: number;
@@ -108,6 +109,7 @@ export const useMediaStore = create<AppState>((set, get) => ({
       clearShelfPicker();
       clearProfileAvatarCache();
       clearMediaListCache();
+      clearRouteDataCache();
     }
     set({
       authStatus: status,
@@ -292,6 +294,7 @@ export const useMediaStore = create<AppState>((set, get) => ({
 
   refreshMedia: () => {
     clearMediaListCache();
+    clearRouteDataCache();
     set((state) => ({ mediaRev: state.mediaRev + 1 }));
   },
 

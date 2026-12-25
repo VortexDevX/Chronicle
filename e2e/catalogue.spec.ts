@@ -93,6 +93,8 @@ test("entry form reuses preloaded shelf choices without waiting for another requ
   page,
 }, info) => {
   let shelfRequests = 0;
+  // Match the active server session instead of triggering an account-switch cache reset.
+  await page.route("**/api/auth", (route) => route.continue());
   await page.route("**/api/shelves?picker=1", (route) => {
     shelfRequests++;
     return route.fulfill({
@@ -247,7 +249,6 @@ test("featured media draws fresh random stories every 30 seconds without cycling
 }) => {
   const now = new Date("2026-10-31T12:00:00Z");
   await page.clock.install({ time: now });
-  await page.clock.pauseAt(new Date(now.getTime() + 1000));
   const second = {
     ...story,
     _id: "second",
@@ -258,8 +259,13 @@ test("featured media draws fresh random stories every 30 seconds without cycling
   let requests = 0;
   let draws = 0;
   const exclusions: (string | null)[] = [];
-  await page.route("**/api/home", (route) => {
+  let releaseHome!: () => void;
+  const homeGate = new Promise<void>((resolve) => {
+    releaseHome = resolve;
+  });
+  await page.route("**/api/home", async (route) => {
     requests++;
+    await homeGate;
     return route.fulfill({
       json: {
         ok: true,
@@ -291,6 +297,9 @@ test("featured media draws fresh random stories every 30 seconds without cycling
     });
   });
   await page.goto("/home");
+  await expect(page.getByText("Building your Home")).toBeVisible();
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  releaseHome();
   const heading = page.locator(".current-volume-copy h2");
   const queue = page.locator(".queue-copy h3");
   await expect(heading).toHaveText(story.title);
@@ -323,16 +332,19 @@ test("rotated story saves target the visible title and retain its progress after
 }) => {
   const now = new Date("2026-10-31T12:00:00Z");
   await page.clock.install({ time: now });
-  // Installation starts the clock; allow setup to advance before pausing it.
-  await page.clock.pauseAt(new Date(now.getTime() + 1000));
   const second = {
     ...story,
     _id: "second",
     title: "Second featured story",
     progress_current: 18.5,
   };
-  await page.route("**/api/home", (route) =>
-    route.fulfill({
+  let releaseHome!: () => void;
+  const homeGate = new Promise<void>((resolve) => {
+    releaseHome = resolve;
+  });
+  await page.route("**/api/home", async (route) => {
+    await homeGate;
+    return route.fulfill({
       json: {
         ok: true,
         data: {
@@ -343,8 +355,8 @@ test("rotated story saves target the visible title and retain its progress after
           rhythm: [],
         },
       },
-    }),
-  );
+    });
+  });
   let draws = 0;
   await page.route("**/api/home/featured?*", (route) =>
     route.fulfill({ json: { ok: true, data: { featured: ++draws === 1 ? second : story } } }),
@@ -363,6 +375,10 @@ test("rotated story saves target the visible title and retain its progress after
     await route.fulfill({ status: 503, json: { error: { message: "Simulated save failure" } } });
   });
   await page.goto("/home");
+  await expect(page.getByText("Building your Home")).toBeVisible();
+  // Allow initial Suspense reveal to complete before pausing timers for rotation checks.
+  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  releaseHome();
   await expect(page.locator(".current-volume-copy h2")).toHaveText(story.title);
   await page.clock.runFor(30000);
   await expect(page.locator(".current-volume-copy h2")).toHaveText(second.title);

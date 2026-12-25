@@ -1,4 +1,5 @@
 import { clearMediaListCache } from "./mediaListCache";
+import { clearRouteDataCache } from "./routeDataCache";
 
 export class ApiError extends Error {
   code: string;
@@ -35,10 +36,16 @@ export async function apiRequest<T>(input: RequestInfo | URL, init: RequestInit 
   if (typeof window !== "undefined" && init.method && init.method !== "GET") {
     const target = String(input);
     if (target.startsWith("/api/shelves")) {
+      clearRouteDataCache();
       window.dispatchEvent(new Event("chronicle-shelves-changed"));
     }
-    if (target.startsWith("/api/media")) {
+    if (
+      target.startsWith("/api/media") ||
+      target.startsWith("/api/novels/") ||
+      target.startsWith("/api/bookmarks")
+    ) {
       clearMediaListCache();
+      clearRouteDataCache();
     }
   }
   return (payload?.data ?? payload) as T;

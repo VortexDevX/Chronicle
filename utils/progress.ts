@@ -40,7 +40,9 @@ export function progressSummary(media: MediaItem, current = media.progress_curre
         ? `${formatProgress(unread)} ${unit} unread · latest ${formatProgress(latest!)}`
         : latest != null
           ? "Caught up to latest known release"
-          : "Total not yet known",
+          : knownTotal
+            ? `${Math.round(Math.max(0, Math.min(100, (current / media.progress_total) * 100)))}% complete`
+            : "Total not yet known",
     next: knownTotal ? Math.min(media.progress_total, current + 1) : current + 1,
   };
 }

@@ -1,14 +1,54 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifyAuthToken } from "@/lib/auth";
+import { getCachedAuthUser, setCachedAuthUser } from "@/lib/authCache";
 import { connectDB } from "@/lib/db";
 import { User } from "@/lib/models";
-export async function requireServerSession(admin = false) {
+
+const SESSION_FIELDS = ["_id", "username", "avatar_object_key", "auth_version", "is_admin"];
+
+export type ServerSessionInfo = {
+  userId: string;
+  username: string;
+  avatarUrl: string | null;
+};
+
+export async function getServerSession(admin = false): Promise<ServerSessionInfo> {
   const claims = verifyAuthToken((await cookies()).get("auth_token")?.value);
   if (!claims) redirect("/login");
-  await connectDB();
-  const user = await User.findById(claims.userId).select("auth_version is_admin");
+  let user = getCachedAuthUser<{
+    username?: string;
+    avatar_object_key?: string | null;
+    is_admin?: boolean;
+  }>(claims.userId, SESSION_FIELDS);
+  if (!user) {
+    await connectDB();
+    const doc = await User.findById(claims.userId)
+      .select("username avatar_object_key auth_version is_admin")
+      .lean();
+    if (doc) {
+      user = doc as {
+        _id: unknown;
+        auth_version?: number;
+        username?: string;
+        avatar_object_key?: string | null;
+        is_admin?: boolean;
+      };
+      setCachedAuthUser(claims.userId, user, SESSION_FIELDS);
+    }
+  }
   if (!user || (user.auth_version || 0) !== claims.authVersion) redirect("/login");
   if (admin && !user.is_admin) redirect("/novels");
-  return String(user._id);
+  const avatarKey = user.avatar_object_key as string | null | undefined;
+  const avatarVersion = avatarKey ? avatarKey.split("/").pop() : "";
+  return {
+    userId: String(user._id),
+    username: String(user.username || ""),
+    avatarUrl: avatarVersion ? `/api/profile/avatar?v=${encodeURIComponent(avatarVersion)}` : null,
+  };
+}
+
+export async function requireServerSession(admin = false) {
+  const session = await getServerSession(admin);
+  return session.userId;
 }

@@ -10,9 +10,11 @@ type Context = { params: Promise<{ slug: string; chapter: string }> };
 async function findChapter(ctx: Context) {
   const { slug, chapter } = await ctx.params;
   const number = z.coerce.number().int().positive().parse(chapter);
-  if (!(await Novel.exists({ slug, uploadState: "ready" })))
-    throw new NovelUploadError("Novel not found", 404);
-  const row = await Chapter.findOne({ novelSlug: slug, number, verified: true }).lean();
+  const [novelExists, row] = await Promise.all([
+    Novel.exists({ slug, uploadState: "ready" }),
+    Chapter.findOne({ novelSlug: slug, number, verified: true }).lean(),
+  ]);
+  if (!novelExists) throw new NovelUploadError("Novel not found", 404);
   if (!row) throw new NovelUploadError("Chapter not found", 404);
   return row;
 }

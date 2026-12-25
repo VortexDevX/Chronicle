@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, type InitialSession } from "@/hooks/useAuth";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Sidebar } from "./Sidebar";
@@ -15,8 +15,14 @@ import { MediaDetails } from "./MediaDetails";
 import { Dialog } from "./Dialog";
 import { clearShelfPicker, loadShelfPicker } from "@/lib/client/shelfPicker";
 
-export default function ClientSessionProvider({ children }: { children: React.ReactNode }) {
-  const { authStatus } = useAuth();
+export default function ClientSessionProvider({
+  children,
+  initialSession,
+}: {
+  children: React.ReactNode;
+  initialSession?: InitialSession;
+}) {
+  const { authStatus, sessionError, retrySession } = useAuth(initialSession);
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,7 +80,17 @@ export default function ClientSessionProvider({ children }: { children: React.Re
   if (authStatus === "loading") {
     return (
       <div className="auth-bg">
-        <PageLoader label="Opening Chronicle" detail="Checking your session" />
+        {sessionError ? (
+          <section className="state-panel state-error" role="alert">
+            <h2>Could not open Chronicle.</h2>
+            <p>{sessionError}</p>
+            <button className="btn-primary" onClick={retrySession}>
+              Try again
+            </button>
+          </section>
+        ) : (
+          <PageLoader label="Opening Chronicle" detail="Checking your session" />
+        )}
       </div>
     );
   }

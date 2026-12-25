@@ -9,6 +9,7 @@ import { createUploadUrl, deleteObject, getObject } from "@/lib/novels/storage/r
 import { imageType, verifyObject } from "@/lib/novels/storage/verify";
 import { NovelUploadError } from "@/lib/novels/upload";
 import { enforceRateLimit } from "@/lib/guards";
+import { invalidateAuthUserCache } from "@/lib/authCache";
 import { logInternalError } from "@/lib/log";
 
 const AVATAR_IMMUTABLE_CACHE_CONTROL = "private, max-age=86400, immutable";
@@ -128,6 +129,7 @@ export async function PUT(req: NextRequest) {
       await verifyObject(upload.key, upload.bytes, upload.sha256, upload.contentType);
       const previousKey = currentUser?.avatar_object_key;
       await User.updateOne({ _id: userId }, { $set: { avatar_object_key: upload.key } });
+      invalidateAuthUserCache(userId);
       await AvatarUpload.deleteOne({ _id: upload._id });
       if (previousKey && previousKey !== upload.key) {
         await deletePreviousAvatarObject(previousKey, userId, "PUT");
@@ -144,6 +146,7 @@ export async function DELETE(req: NextRequest) {
     async (userId, currentUser) => {
       const existingKey = currentUser?.avatar_object_key;
       await User.updateOne({ _id: userId }, { $set: { avatar_object_key: null } });
+      invalidateAuthUserCache(userId);
       await deletePreviousAvatarObject(existingKey, userId, "DELETE");
       return { avatar_url: null };
     },

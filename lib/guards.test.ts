@@ -29,11 +29,13 @@ vi.mock("@/lib/rateLimit", () => ({
   getClientIp: vi.fn(),
 }));
 
+import { clearAuthUserCache, invalidateAuthUserCache } from "./authCache";
 import { requireAuthUser, requireAuthUserId } from "./guards";
 
 describe("auth guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearAuthUserCache();
     mocks.connectDB.mockResolvedValue(undefined);
     mocks.getAuthTokenClaims.mockReturnValue({
       userId: "507f1f77bcf86cd799439011",
@@ -76,5 +78,16 @@ describe("auth guards", () => {
 
     expect(result).toEqual({ userId: "507f1f77bcf86cd799439011" });
     expect(mocks.select).toHaveBeenCalledWith("_id auth_version");
+  });
+
+  it("reuses cached auth user briefly and re-queries after invalidation", async () => {
+    const req = new NextRequest("https://chronicle.test/api/media");
+    await requireAuthUserId(req);
+    await requireAuthUserId(req);
+    expect(mocks.userFindById).toHaveBeenCalledTimes(1);
+
+    invalidateAuthUserCache("507f1f77bcf86cd799439011");
+    await requireAuthUserId(req);
+    expect(mocks.userFindById).toHaveBeenCalledTimes(2);
   });
 });

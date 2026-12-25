@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   BellOff,
@@ -17,6 +18,11 @@ import type { MediaItem, UpdateFeedItem, UpdatesPayload } from "@/types/media";
 import { useMediaStore } from "@/store/mediaStore";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 import { useFeedback } from "@/components/FeedbackProvider";
 import { MediaArtwork } from "@/components/MediaArtwork";
 import { relativeTime } from "@/utils/format";
@@ -54,9 +60,17 @@ export default function UpdatesPage() {
   const pendingId = pendingAction?.id ?? null;
 
   const loadUpdates = useCallback(async () => {
+    const cached = getCachedRouteData<UpdatesPayload>("updates");
+    const generation = getRouteDataCacheGeneration();
+    if (cached) {
+      setPayload(cached);
+      setLoading(false);
+    }
     setError("");
     try {
-      setPayload(await apiRequest<UpdatesPayload>("/api/updates", { cache: "no-store" }));
+      const data = await apiRequest<UpdatesPayload>("/api/updates", { cache: "no-store" });
+      setCachedRouteData("updates", data, generation);
+      setPayload(data);
     } catch (err) {
       setError(getErrorMessage(err, "Could not load updates"));
     } finally {
@@ -235,6 +249,8 @@ export default function UpdatesPage() {
 
   const items = payload?.items || [];
   const errors = payload?.tracker_errors || [];
+  const hasEmptyLibrary = payload?.has_library_items === false;
+  const hasNoTrackedTitles = payload?.tracked_count === 0;
 
   return (
     <div className="updates-page">
@@ -258,11 +274,19 @@ export default function UpdatesPage() {
             <h2>
               {unreadItems.length
                 ? `${unreadItems.length} ${unreadItems.length === 1 ? "title has" : "titles have"} new releases`
-                : "You are fully caught up"}
+                : hasEmptyLibrary
+                  ? "No titles in your library yet"
+                  : hasNoTrackedTitles
+                    ? "No tracked titles yet"
+                    : "You are fully caught up"}
             </h2>
             <p>
               {breakdown ? `${breakdown} · ` : ""}
-              You choose when to update your progress.
+              {hasEmptyLibrary
+                ? "Add a Manhwa or Donghua with a tracker URL to monitor new releases."
+                : hasNoTrackedTitles
+                  ? "Add a tracker URL to an active Manhwa or Donghua entry to check for releases."
+                  : "You choose when to update your progress."}
             </p>
           </div>
         </div>
@@ -420,6 +444,30 @@ export default function UpdatesPage() {
                 </article>
               );
             })
+          ) : hasEmptyLibrary ? (
+            <div className="state-panel state-compact">
+              <BellOff size={24} />
+              <h2>No stories yet.</h2>
+              <p>
+                Your library is empty, so there are no trackers to check yet. Add a Manhwa or
+                Donghua with a tracker URL to get release updates here.
+              </p>
+              <Link className="btn-primary" href="/library">
+                Go to Library
+              </Link>
+            </div>
+          ) : hasNoTrackedTitles ? (
+            <div className="state-panel state-compact">
+              <BellOff size={24} />
+              <h2>Nothing tracked yet.</h2>
+              <p>
+                Add a tracker URL to an active Manhwa or Donghua entry in your library and new
+                releases will appear here.
+              </p>
+              <Link className="btn-secondary" href="/library">
+                Manage Library
+              </Link>
+            </div>
           ) : (
             <div className="state-panel state-compact">
               <Check size={24} />
@@ -437,9 +485,15 @@ export default function UpdatesPage() {
           <h3>
             {errors.length
               ? `${errors.length} ${errors.length === 1 ? "tracker needs" : "trackers need"} review`
-              : "All trackers healthy"}
+              : hasNoTrackedTitles
+                ? "No active trackers"
+                : "All trackers healthy"}
           </h3>
-          <p>Your logged progress stays safe, even when a tracker needs attention.</p>
+          <p>
+            {hasNoTrackedTitles
+              ? "Add a tracker URL to start monitoring releases."
+              : "Your logged progress stays safe, even when a tracker needs attention."}
+          </p>
           <div>
             {errors.length ? (
               errors.map((item) => (
@@ -458,7 +512,8 @@ export default function UpdatesPage() {
               ))
             ) : (
               <div className="tracker-healthy">
-                <Check size={16} /> No Manhwa tracker errors
+                {hasNoTrackedTitles ? <BellOff size={16} /> : <Check size={16} />}
+                {hasNoTrackedTitles ? " No active trackers configured" : " No tracker errors"}
               </div>
             )}
           </div>

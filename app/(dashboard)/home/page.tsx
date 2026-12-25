@@ -10,6 +10,11 @@ import { MediaArtwork } from "@/components/MediaArtwork";
 import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
 import { withMinimumFeedbackDelay } from "@/lib/client/progressDelay";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 import { useMediaStore } from "@/store/mediaStore";
 import type { HomePayload, MediaItem } from "@/types/media";
 import { formatProgress, progressSummary } from "@/utils/progress";
@@ -114,11 +119,19 @@ export default function HomePage() {
 
   const loadHome = useCallback(async () => {
     featureRequest.current?.abort();
+    const cached = getCachedRouteData<HomePayload>("home");
+    const generation = getRouteDataCacheGeneration();
+    if (cached) {
+      setPayload(cached);
+      setFeatured((curr) => curr ?? cached.featured);
+      setLoading(false);
+    }
     setError("");
     try {
       const data = await apiRequest<HomePayload>("/api/home", {
         cache: "no-store",
       });
+      setCachedRouteData("home", data, generation);
       setPayload(data);
       setFeatured(data.featured);
     } catch (err) {

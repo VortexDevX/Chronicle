@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthTokenClaims } from "@/lib/auth";
+import { canCacheAuthFields, getCachedAuthUser, setCachedAuthUser } from "@/lib/authCache";
 import { connectDB } from "@/lib/db";
 import { User } from "@/lib/models";
 import { jsonError } from "@/lib/http";
@@ -46,10 +47,20 @@ export async function requireAuthUser<T extends Record<string, unknown> = Record
     return { userId: null, errorResponse: jsonError("UNAUTHORIZED", "Unauthorized", 401) };
   }
 
-  await connectDB();
-  const user = (await User.findById(claims.userId)
-    .select(buildSafeUserSelect(selectFields))
-    .lean()) as (T & { _id: unknown; auth_version?: number }) | null;
+  const selectArg = buildSafeUserSelect(selectFields);
+  const selectedFields = selectArg.split(/\s+/);
+  const cacheable = canCacheAuthFields(selectedFields);
+
+  let user = cacheable ? getCachedAuthUser<T>(claims.userId, selectedFields) : null;
+
+  if (!user) {
+    await connectDB();
+    user = (await User.findById(claims.userId).select(selectArg).lean()) as
+      (T & { _id: unknown; auth_version?: number }) | null;
+    if (user && cacheable) {
+      setCachedAuthUser(claims.userId, user, selectedFields);
+    }
+  }
   if (!user) {
     return { userId: null, errorResponse: jsonError("UNAUTHORIZED", "Unauthorized", 401) };
   }

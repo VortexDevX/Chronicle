@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { PageLoader } from "@/components/PageLoader";
 import { apiRequest, getErrorMessage } from "@/lib/client/api";
+import {
+  getCachedRouteData,
+  getRouteDataCacheGeneration,
+  setCachedRouteData,
+} from "@/lib/client/routeDataCache";
 import type { NovelView } from "./types";
 
 const quickFilters = [
@@ -43,9 +48,16 @@ export default function Catalogue() {
   useEffect(() => setPage(1), [query, filter, genre]);
   useEffect(() => {
     const controller = new AbortController();
+    const cached = getCachedRouteData<NonNullable<typeof data>>("novels:all");
+    const generation = getRouteDataCacheGeneration();
+    if (cached) setData(cached);
     setError("");
     apiRequest<typeof data>("/api/novels?all=1", { signal: controller.signal })
-      .then(setData)
+      .then((next) => {
+        if (controller.signal.aborted || !next) return;
+        setCachedRouteData("novels:all", next, generation);
+        setData(next);
+      })
       .catch((e) => {
         if (!controller.signal.aborted) setError(getErrorMessage(e));
       });

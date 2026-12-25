@@ -96,6 +96,9 @@ export function HomeFeaturedSection({
     );
   }
 
+  const isCaughtUpToTracked = featured.latest_remote_progress != null && progress.unread === 0;
+  const canLogNext = progress.next > currentHeroProgress;
+
   return (
     <section
       className={`${styles.feature} home-hero`}
@@ -170,8 +173,14 @@ export function HomeFeaturedSection({
           <div className={styles.featureActions}>
             <button
               className={`hero-primary home-save ${heroTicked ? "is-saved" : ""}`}
+              data-manual={isCaughtUpToTracked ? "true" : undefined}
               onClick={() => onLogNext(featured)}
-              disabled={!!pendingId || progress.next <= currentHeroProgress}
+              disabled={!!pendingId || !canLogNext}
+              title={
+                isCaughtUpToTracked
+                  ? "No newer tracked release yet. Click to log manually."
+                  : undefined
+              }
             >
               {pendingId === featured._id ? (
                 <span className="spinner" />
@@ -182,6 +191,7 @@ export function HomeFeaturedSection({
               )}
               <span>
                 Log {shortUnit(featured.media_type)} {formatProgress(progress.next)}
+                {isCaughtUpToTracked ? " manually" : ""}
               </span>
             </button>
             <button
@@ -192,6 +202,9 @@ export function HomeFeaturedSection({
               <MoreHorizontal size={18} />
             </button>
           </div>
+          {isCaughtUpToTracked && canLogNext && (
+            <p className={styles.manualNote}>Manual shortcut — no newer tracked release yet.</p>
+          )}
           {progress.unread > 1 && (
             <button
               className={styles.catchUp}
