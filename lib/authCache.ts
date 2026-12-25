@@ -1,14 +1,7 @@
 export const AUTH_USER_CACHE_TTL_MS = 15_000;
 const AUTH_USER_CACHE_MAX_ENTRIES = 500;
 
-const CACHEABLE_FIELDS = new Set([
-  "_id",
-  "auth_version",
-  "is_admin",
-  "username",
-  "email",
-  "avatar_object_key",
-]);
+const CACHEABLE_FIELDS = new Set(["_id", "auth_version", "username", "email", "avatar_object_key"]);
 
 type CachedAuthUser = {
   user: Record<string, unknown>;

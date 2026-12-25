@@ -90,4 +90,11 @@ describe("auth guards", () => {
     await requireAuthUserId(req);
     expect(mocks.userFindById).toHaveBeenCalledTimes(2);
   });
+
+  it("always reads is_admin fresh from MongoDB instead of caching privileges", async () => {
+    const req = new NextRequest("https://chronicle.test/api/novels");
+    await requireAuthUser(req, "is_admin");
+    await requireAuthUser(req, "is_admin");
+    expect(mocks.userFindById).toHaveBeenCalledTimes(2);
+  });
 });

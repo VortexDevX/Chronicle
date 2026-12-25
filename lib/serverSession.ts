@@ -5,7 +5,7 @@ import { getCachedAuthUser, setCachedAuthUser } from "@/lib/authCache";
 import { connectDB } from "@/lib/db";
 import { User } from "@/lib/models";
 
-const SESSION_FIELDS = ["_id", "username", "avatar_object_key", "auth_version", "is_admin"];
+const SESSION_FIELDS = ["_id", "username", "avatar_object_key", "auth_version"];
 
 export type ServerSessionInfo = {
   userId: string;
@@ -16,16 +16,19 @@ export type ServerSessionInfo = {
 export async function getServerSession(admin = false): Promise<ServerSessionInfo> {
   const claims = verifyAuthToken((await cookies()).get("auth_token")?.value);
   if (!claims) redirect("/login");
-  let user = getCachedAuthUser<{
-    username?: string;
-    avatar_object_key?: string | null;
-    is_admin?: boolean;
-  }>(claims.userId, SESSION_FIELDS);
+  let user = admin
+    ? null
+    : getCachedAuthUser<{
+        username?: string;
+        avatar_object_key?: string | null;
+        is_admin?: boolean;
+      }>(claims.userId, SESSION_FIELDS);
   if (!user) {
     await connectDB();
-    const doc = await User.findById(claims.userId)
-      .select("username avatar_object_key auth_version is_admin")
-      .lean();
+    const selectFields = admin
+      ? "username avatar_object_key auth_version is_admin"
+      : "username avatar_object_key auth_version";
+    const doc = await User.findById(claims.userId).select(selectFields).lean();
     if (doc) {
       user = doc as {
         _id: unknown;
@@ -34,7 +37,9 @@ export async function getServerSession(admin = false): Promise<ServerSessionInfo
         avatar_object_key?: string | null;
         is_admin?: boolean;
       };
-      setCachedAuthUser(claims.userId, user, SESSION_FIELDS);
+      if (!admin) {
+        setCachedAuthUser(claims.userId, user, SESSION_FIELDS);
+      }
     }
   }
   if (!user || (user.auth_version || 0) !== claims.authVersion) redirect("/login");
