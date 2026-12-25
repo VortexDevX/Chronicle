@@ -40,7 +40,7 @@
 
 ## Verification
 
-- Web gate: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+- Web gate (before commit/push): `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 - UI/session work also needs desktop/mobile browser checks with signed-out and real signed-in sessions.
 - Cron work needs `npm run cron:check` plus deployed endpoint/delivery proof when credentials and network permit.
 - Android work needs Gradle build/lint and emulator or device launch; state exactly when no device proof exists.
