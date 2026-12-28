@@ -298,7 +298,8 @@ test("featured media draws fresh random stories every 30 seconds without cycling
   });
   await page.goto("/home");
   await expect(page.getByText("Building your Home")).toBeVisible();
-  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  // The installed clock advances during navigation; leave room for slower CI startup.
+  await page.clock.pauseAt(new Date(now.getTime() + 60_000));
   releaseHome();
   const heading = page.locator(".current-volume-copy h2");
   const queue = page.locator(".queue-copy h3");
@@ -377,7 +378,8 @@ test("rotated story saves target the visible title and retain its progress after
   await page.goto("/home");
   await expect(page.getByText("Building your Home")).toBeVisible();
   // Allow initial Suspense reveal to complete before pausing timers for rotation checks.
-  await page.clock.pauseAt(new Date(now.getTime() + 1000));
+  // The installed clock advances during navigation; leave room for slower CI startup.
+  await page.clock.pauseAt(new Date(now.getTime() + 60_000));
   releaseHome();
   await expect(page.locator(".current-volume-copy h2")).toHaveText(story.title);
   await page.clock.runFor(30000);
@@ -486,6 +488,9 @@ test("Android test push waits for fresh registration of the current installation
 test("settings sections and notification toggles support keyboard access", async ({
   page,
 }, testInfo) => {
+  await page.route("**/api/android-release", (route) =>
+    route.fulfill({ json: { data: { version: "1.9.0", size: "900 KB" } } }),
+  );
   if (testInfo.project.name === "mobile") {
     await page
       .getByRole("button", { name: "Open menu for shelves, graveyard, and settings" })
@@ -494,6 +499,12 @@ test("settings sections and notification toggles support keyboard access", async
   } else await page.getByRole("button", { name: "Open profile settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await expect(dialog).toBeVisible();
+  await dialog.getByRole("tab", { name: "Devices", exact: true }).click();
+  await expect(dialog.getByText("v1.9.0 Release")).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Download APK (900 KB)" })).toHaveAttribute(
+    "href",
+    "/downloads/chronicle.apk",
+  );
   await dialog.getByRole("tab", { name: "Notifications", exact: true }).click();
   const toggle = dialog.getByRole("checkbox", { name: /Android Push Notifications/ });
   await toggle.focus();

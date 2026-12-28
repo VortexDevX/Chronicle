@@ -24,7 +24,9 @@ const GITHUB_RELEASE_TIMEOUT_MS = 3_000;
  * Resolve Android release metadata from a local public APK when present,
  * otherwise fetch from GitHub Releases with caching and static fallback.
  */
-export async function getAndroidRelease(): Promise<AndroidReleaseInfo> {
+export async function getAndroidRelease({
+  fresh = false,
+}: { fresh?: boolean } = {}): Promise<AndroidReleaseInfo> {
   try {
     const localApkPath = path.join(process.cwd(), "public", "downloads", "chronicle.apk");
     const fileStat = await stat(localApkPath);
@@ -42,13 +44,14 @@ export async function getAndroidRelease(): Promise<AndroidReleaseInfo> {
   }
 
   try {
+    const cacheOptions = fresh ? { cache: "no-store" as const } : { next: { revalidate: 3600 } };
     const response = await fetch(GITHUB_LATEST_RELEASE_API, {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "Chronicle-Web",
       },
       signal: AbortSignal.timeout(GITHUB_RELEASE_TIMEOUT_MS),
-      next: { revalidate: 3600 },
+      ...cacheOptions,
     });
 
     if (!response.ok) {

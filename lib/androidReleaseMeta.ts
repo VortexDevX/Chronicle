@@ -12,10 +12,10 @@ export const GITHUB_LATEST_RELEASE_API =
   "https://api.github.com/repos/VortexDevX/Chronicle/releases/latest";
 
 export const androidRelease: AndroidReleaseInfo = {
-  version: "1.1.2",
-  versionCode: 9,
-  size: "738 KB",
-  bytes: 755757,
+  version: "1.1.4",
+  versionCode: 11,
+  size: "729 KB",
+  bytes: 746742,
   publishedAt: null,
   downloadUrl: ANDROID_APK_DOWNLOAD_PATH,
 };

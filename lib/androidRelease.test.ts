@@ -113,6 +113,27 @@ describe("androidRelease", () => {
     expect(release.downloadUrl).toBe(ANDROID_APK_DOWNLOAD_PATH);
   });
 
+  it("can fetch fresh release metadata for the settings panel", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          tag_name: "v1.1.4",
+          assets: [{ name: "chronicle.apk", size: 746_742 }],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const release = await getAndroidRelease({ fresh: true });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      GITHUB_LATEST_RELEASE_API,
+      expect.objectContaining({ cache: "no-store" }),
+    );
+    expect(release.version).toBe("1.1.4");
+  });
+
   it("falls back gracefully to static metadata when GitHub API fails or rate-limits", async () => {
     vi.stubGlobal(
       "fetch",
