@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
 import android.widget.Button
 import android.widget.ProgressBar
 import androidx.activity.ComponentActivity
@@ -52,6 +53,17 @@ class MainActivity : ComponentActivity() {
     private var permissionPromptRequested = false
     private var pushSyncInFlight = false
     private var lastSyncedRegistration: String? = null
+    private var pendingFileSelection: ValueCallback<Array<Uri>>? = null
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val selected = WebChromeClient.FileChooserParams.parseResult(
+            result.resultCode,
+            result.data,
+        )?.filter { it.scheme == "content" }?.toTypedArray()?.takeIf { it.isNotEmpty() }
+        pendingFileSelection?.onReceiveValue(selected)
+        pendingFileSelection = null
+    }
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -130,7 +142,7 @@ class MainActivity : ComponentActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = false
-            allowContentAccess = false
+            allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             mediaPlaybackRequiresUserGesture = true
             setSupportZoom(false)
@@ -141,6 +153,30 @@ class MainActivity : ComponentActivity() {
         }
         webView.addJavascriptInterface(NativeCallback(), "ChronicleNative")
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?,
+            ): Boolean {
+                if (filePathCallback == null) return false
+                pendingFileSelection?.onReceiveValue(null)
+                pendingFileSelection = null
+                if (view?.url?.let(::isTrustedUrl) != true || fileChooserParams == null) {
+                    filePathCallback.onReceiveValue(null)
+                    return true
+                }
+
+                return try {
+                    pendingFileSelection = filePathCallback
+                    fileChooserLauncher.launch(fileChooserParams.createIntent())
+                    true
+                } catch (_: Exception) {
+                    pendingFileSelection = null
+                    filePathCallback.onReceiveValue(null)
+                    true
+                }
+            }
+
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progressBar.progress = newProgress
                 progressBar.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
@@ -419,6 +455,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        pendingFileSelection?.onReceiveValue(null)
+        pendingFileSelection = null
         if (::webView.isInitialized) {
             webView.removeJavascriptInterface("ChronicleNative")
             webView.stopLoading()
