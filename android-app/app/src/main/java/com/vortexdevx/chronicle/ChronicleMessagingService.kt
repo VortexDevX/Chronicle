@@ -16,7 +16,6 @@ import com.google.firebase.messaging.RemoteMessage
 
 object PushConstants {
     const val PREFERENCES = "chronicle_android"
-    const val LAST_WEB_PATH = "last_web_path"
     const val INSTALLATION_ID = "installation_id"
     const val NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
     const val PUSH_ONBOARDED = "push_onboarded"

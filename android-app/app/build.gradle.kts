@@ -49,8 +49,8 @@ android {
         applicationId = "com.vortexdevx.chronicle"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.1.4"
+        versionCode = 12
+        versionName = "1.1.5"
 
         buildConfigField("String", "CHRONICLE_BASE_URL", chronicleBaseUrl.asBuildConfigString())
     }

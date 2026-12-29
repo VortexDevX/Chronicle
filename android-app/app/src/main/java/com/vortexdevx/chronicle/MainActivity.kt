@@ -115,18 +115,7 @@ class MainActivity : ComponentActivity() {
             },
         )
         ensureInstallationCookie {
-            val requestedPath = pathFromIntent(intent)
-            val restored = if (requestedPath == null) savedInstanceState?.let { state ->
-                webView.restoreState(state) != null
-            } ?: false else false
-            if (!restored) {
-                loadPath(
-                    requestedPath
-                        ?: savedInstanceState?.getString(STATE_LAST_PATH)
-                        ?: preferences.getString(PushConstants.LAST_WEB_PATH, null)
-                        ?: "/home",
-                )
-            }
+            loadPath(pathFromIntent(intent) ?: "/home")
         }
     }
 
@@ -189,7 +178,6 @@ class MainActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (url?.let(::isTrustedUrl) == true) {
-                    persistLastWebPath(url)
                     requestNotificationPermission(fromUser = false)
                     checkSignedInForPush()
                 }
@@ -403,7 +391,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pathFromIntent(intent)?.let(::loadPath)
+        loadPath(pathFromIntent(intent) ?: "/home")
     }
 
     override fun onResume() {
@@ -421,18 +409,6 @@ class MainActivity : ComponentActivity() {
         if (::webView.isInitialized) webView.onPause()
         persistSessionCookies()
         super.onPause()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        if (::webView.isInitialized) {
-            webView.saveState(outState)
-            webView.url?.let { url ->
-                trustedPathFromUrl(url)?.let { path ->
-                    outState.putString(STATE_LAST_PATH, path)
-                }
-            }
-        }
-        super.onSaveInstanceState(outState)
     }
 
     private fun persistSessionCookies() {
@@ -476,22 +452,6 @@ class MainActivity : ComponentActivity() {
         if (!value.startsWith('/') || value.startsWith("//")) return "/home"
         return value
     }
-
-    private fun persistLastWebPath(url: String) {
-        trustedPathFromUrl(url)?.let { path ->
-            preferences.edit { putString(PushConstants.LAST_WEB_PATH, path) }
-        }
-    }
-
-    private fun trustedPathFromUrl(url: String): String? = runCatching {
-        val uri = url.toUri()
-        if (!isTrustedUri(uri)) {
-            null
-        } else {
-            val path = uri.encodedPath ?: "/home"
-            sanitizePath(path + (uri.encodedQuery?.let { "?$it" } ?: ""))
-        }
-    }.getOrNull()
 
     private fun isTrustedUrl(url: String): Boolean =
         runCatching { isTrustedUri(url.toUri()) }.getOrDefault(false)
@@ -562,7 +522,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PATH = "path"
-        private const val STATE_LAST_PATH = "chronicle_last_path"
     }
 
     private fun createNotificationChannel() {
