@@ -2206,7 +2206,8 @@ input[type="file"]::file-selector-button:hover {
 }
 
 .simple-footer-inner p,
-.simple-footer-links a {
+.simple-footer-links a,
+.simple-footer-links span {
   color: var(--text-muted);
   font-size: 11px;
 }
