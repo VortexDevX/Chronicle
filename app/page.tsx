@@ -15,9 +15,9 @@ import {
 import { verifyAuthToken } from "@/lib/auth";
 import { siteConfig } from "@/lib/site";
 
-const title = "Anime, Manhwa, Donghua & Light Novel Tracker | Chronicle X";
+const title = "Manhwa & Donghua Release Tracker for Anime & Novels | Chronicle X";
 const description =
-  "Store anime watchlists and manhwa, donghua, and light novel reading lists in one private tracker with episode and chapter progress, shelves, updates, and stats.";
+  "Hosted personal media tracking platform with automatic manhwa and donghua release checks, Android and Telegram alerts, manual anime and light novel tracking, shelves, stats, and a novel reading room.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -46,37 +46,48 @@ export const metadata: Metadata = {
 
 const features = [
   {
+    icon: BellRing,
+    title: "Track new releases automatically",
+    description:
+      "Link supported manhwa and donghua sources for scheduled release checks, updates inbox deltas, and Android or Telegram alerts. Your progress stays yours to update.",
+  },
+  {
     icon: Bookmark,
     title: "Pick up where you left off",
     description:
-      "Log episodes and chapters down to the decimal, so you know exactly where to resume.",
+      "Log chapters and episodes down to the decimal, so you know exactly where to resume across every format.",
   },
   {
     icon: Layers3,
-    title: "Give favorites their own shelves",
+    title: "Organize every story your way",
     description:
-      "Make collections for future reads and comfort rewatches. Keep notes and ratings beside each title.",
-  },
-  {
-    icon: BellRing,
-    title: "See what’s been released",
-    description:
-      "Link supported manhwa and donghua trackers to see new chapters and episodes. Catch up when you choose.",
+      "Group favorites into custom shelves, keep ratings and notes beside each title, and read administrator-published novels in the built-in reading room.",
   },
 ];
 
 const mediaFormats = [
-  { id: "anime", name: "Anime", summary: "Episodes, watch links, ratings, and notes." },
-  { id: "manhwa", name: "Manhwa", summary: "Chapters, reading links, covers, and update checks." },
+  {
+    id: "manhwa",
+    name: "Manhwa",
+    summary:
+      "Chapters, covers, notes, and automatic release checks with alerts for supported tracker URLs.",
+  },
   {
     id: "donghua",
     name: "Donghua",
-    summary: "Episode progress and release checks for supported trackers.",
+    summary:
+      "Episodes, covers, notes, and automatic release checks with alerts for supported tracker URLs.",
+  },
+  {
+    id: "anime",
+    name: "Anime",
+    summary: "Manual episode progress, watch links, ratings, covers, and notes.",
   },
   {
     id: "novels",
     name: "Light novels",
-    summary: "Chapter progress, reading notes, and a built-in reader for hosted novels.",
+    summary:
+      "Manual chapter progress and notes, plus a built-in reading room for administrator-published hosted novels.",
   },
 ];
 
@@ -99,8 +110,9 @@ const structuredData = [
     description,
     applicationCategory: "LifestyleApplication",
     applicationSubCategory: "Media tracking and personal watchlist",
-    operatingSystem: "Any operating system with a modern web browser",
+    operatingSystem: "Web browser, Android 8.0+",
     browserRequirements: "Requires JavaScript and a modern web browser",
+    downloadUrl: `${siteConfig.url}/download`,
     isAccessibleForFree: true,
     offers: {
       "@type": "Offer",
@@ -112,7 +124,11 @@ const structuredData = [
       name: siteConfig.creator,
       url: siteConfig.creatorUrl,
     },
-    featureList: [...features.map(({ title }) => title), "Export and restore your library as JSON"],
+    featureList: [
+      ...features.map(({ title }) => title),
+      "Built-in novel reading room for administrator-published catalogue novels",
+      "Export and restore your library as JSON",
+    ],
   },
 ];
 
@@ -129,7 +145,7 @@ export default async function LandingPage() {
           <div className={`${styles.heroGrid} marketing-container`}>
             <div className={styles.heroCopy} data-motion-reveal>
               <span className={styles.kicker}>
-                <span aria-hidden="true">✦</span> ANIME & READING TRACKER
+                <span aria-hidden="true">✦</span> HOSTED RELEASE &amp; MEDIA TRACKER
               </span>
               <h1>
                 Your worlds.
@@ -137,12 +153,13 @@ export default async function LandingPage() {
                 <em>Your pace.</em>
               </h1>
               <p>
-                Track every episode and chapter. Keep your library, shelves, and new releases in one
-                place.
+                Automatic release tracking for manhwa and donghua, plus anime, light novels, and a
+                built-in reading room — all in one hosted library.
               </p>
               <LandingHeroActions isAuthenticated={isAuthenticated} />
               <p className={styles.promise}>
-                <Check size={15} aria-hidden="true" /> Your library is private by default.
+                <Check size={15} aria-hidden="true" /> Web &amp; Android. No setup required; your
+                library is private by default.
               </p>
             </div>
             <div className={styles.heroArt} data-motion-reveal>

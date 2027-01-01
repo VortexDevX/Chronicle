@@ -107,12 +107,17 @@ export function MarketingFooter() {
           <Brand />
           <LinkPendingIndicator />
         </Link>
-        <p>Your anime, manhwa, donghua, and light novels in one place.</p>
+        <p>
+          Hosted personal media tracker for manhwa, donghua, anime, and light novels — with a
+          built-in novel reading room.
+        </p>
         <div className="simple-footer-links">
           <a href="/downloads/chronicle.apk" download="chronicle.apk">
             Download App (APK)
           </a>
-          <a href="https://github.com/VortexDevX/Chronicle">GitHub</a>
+          <a href="https://github.com/VortexDevX/Chronicle/releases">Releases</a>
+          <a href="https://github.com/VortexDevX/Chronicle/issues">Feedback</a>
+          <span>© 2026–2027 VortexDevX · All rights reserved.</span>
         </div>
       </div>
     </footer>

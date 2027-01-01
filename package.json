@@ -1,6 +1,7 @@
 {
   "name": "chronicle",
   "private": true,
+  "license": "UNLICENSED",
   "version": "1.0.0",
   "scripts": {
     "dev": "next dev",

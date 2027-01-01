@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Chronicle is a high-performance, beautifully designed self-hosted media tracker with a solid foundation (Next.js App Router, MongoDB, Zustand, and automated cron pipelines). However, as the application has grown to support multiple media domains (**Anime**, **Manhwa**, **Donghua**, and **Light Novels**), several critical architectural and user-experience friction points have emerged:
+Chronicle is a high-performance, beautifully designed hosted media tracker with a solid foundation (Next.js App Router, MongoDB, Zustand, and automated cron pipelines). However, as the application has grown to support multiple media domains (**Anime**, **Manhwa**, **Donghua**, and **Light Novels**), several critical architectural and user-experience friction points have emerged:
 
 1. **Seasonal vs. Continuous Mismatches:** Anime/Donghua entries in Simkl and AniList reset episode numbers per season (e.g., Season 2 Episode 1), while viewers and pirate aggregators track continuous numbering (e.g., Episode 75). Chronicle compares these numbers naively, causing updates to break or forcing users to create fragmented, redundant entries for every season.
 2. **Silent Simkl Calendar Failures:** The current Simkl integration relies exclusively on a static 4-month CDN dump (`calendar/v2/anime.json`). Shows that are concluded, on hiatus, classified under Simkl TV instead of Anime, or outside the 120-day airing window match successfully in the database but silently fail to produce any schedule or progress updates.

@@ -32,7 +32,12 @@ describe("emailTemplates", () => {
       "https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123",
     );
     expect(email.html).toContain("Verify Email & Get Started");
+    expect(email.html).toContain("supported manhwa and donghua trackers");
     expect(email.html).toContain("Anime &bull; Manhwa &bull; Donghua &bull; Light Novels");
+    expect(email.text).toContain("supported Manhwa and Donghua trackers");
+    expect(email.text).not.toContain(
+      "automated updates for Anime, Manhwa, Donghua, and Light Novels",
+    );
     expect(email.text).toContain(
       "https://chroniclex.vercel.app/api/auth/verify-email?token=xyz123",
     );

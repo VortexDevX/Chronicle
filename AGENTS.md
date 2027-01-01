@@ -3,7 +3,7 @@
 ## Source of truth
 
 - Read `docs/CHRONICLE.md` before cross-layer, data, cron, novel-storage, or release work; verify changing details against code and configuration.
-- `README.md` is the user setup overview. Its cron timing table is stale relative to `app/api/cron/checkChapters/route.ts`; use the current handler values and deployed scheduler configuration.
+- `README.md` is the user-facing hosted product overview. Technical operations, cron handler settings, deployed scheduler configuration, novel storage, local development, and the API reference live in `docs/CHRONICLE.md`; always verify changing details against code and deployed configuration.
 
 ## Package Manager
 
@@ -33,7 +33,7 @@
 
 ## Android
 
-- `android-app/` is intentionally Git-ignored; keep it local unless user explicitly changes this policy.
+- `android-app/` source is tracked in Git; local keystores, `keystore.properties`, `*.jks`/`*.keystore`, `google-services.json`, `local.properties`, Gradle caches, and build artifacts remain ignored.
 - Use Android Studio/JDK 17 runtime, not system Java 25.
 - Normal UI must ship in release; push labs, loops, terminals, tokens, and verbose logs stay debug-only and are removed/gated before handoff.
 - Verify notification permission, persistent auth cookie, device registration, direct test push, and cron-triggered push as separate paths.

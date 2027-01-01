@@ -20,10 +20,10 @@ export const siteConfig = {
   shortName: "Chronicle",
   url: normalizeSiteUrl(process.env.NEXT_PUBLIC_APP_URL),
   description:
-    "Store anime watchlists and manhwa, donghua, and light novel reading lists in one private media tracker with progress, shelves, covers, updates, and stats.",
+    "Hosted personal media tracking platform with automatic manhwa and donghua release tracking, push and Telegram alerts, manual anime and light novel tracking, shelves, stats, and a built-in novel reading room.",
   creator: "VortexDevX",
   creatorUrl: "https://github.com/VortexDevX",
-  updatedAt: "2026-08-01",
+  updatedAt: "2027-01-01",
 } as const;
 
 export function absoluteUrl(path = "/") {

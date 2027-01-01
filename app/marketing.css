@@ -430,11 +430,13 @@
 
 .simple-footer-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
 }
 
-.simple-footer-links a {
+.simple-footer-links a,
+.simple-footer-links span {
   color: #918688;
   font-size: 0.68rem;
   transition: color 150ms ease;

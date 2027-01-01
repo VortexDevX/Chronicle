@@ -11,7 +11,7 @@ import { getAndroidRelease } from "@/lib/androidRelease";
 export const metadata: Metadata = {
   title: "Download Chronicle Android App | Chronicle X",
   description:
-    "Download the official Chronicle X Android app (APK). Fast media tracking, real-time release push notifications, and offline access.",
+    "Download the official Chronicle X Android app (APK) for the hosted media tracker. Get automatic manhwa and donghua release push alerts, track anime and light novels, and read hosted novels on the go.",
   alternates: { canonical: "/download" },
 };
 
@@ -50,8 +50,9 @@ export default async function DownloadPage() {
               </div>
               <h1>Chronicle on your phone.</h1>
               <p>
-                Get release alerts right on your home screen. Track anime episodes, manhwa chapters,
-                donghua, and light novels on the go.
+                Get automatic manhwa and donghua release alerts right on your home screen. Track
+                anime and light novels, and access the built-in novel reading room from the same
+                hosted account.
               </p>
 
               <div className="simple-actions">
@@ -91,7 +92,7 @@ export default async function DownloadPage() {
                     height={40}
                     style={{ borderRadius: "0" }}
                   />
-                  <div>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
                     <span>Official Release</span>
                     <strong>Chronicle Android</strong>
                   </div>

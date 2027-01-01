@@ -1,32 +1,38 @@
 # Chronicle X
 
-> Chronicle X is a personal web tracker for anime, manhwa, donghua, and light novels. It stores watchlists and reading lists with episode or chapter progress, statuses, ratings, notes, custom shelves, covers, updates, analytics, and JSON backups.
+> Chronicle X is a hosted personal media tracking platform (web and Android) focused on automatic release tracking for manhwa and donghua, alongside manual tracking for anime and light novels and a built-in reading room for administrator-published novels.
 
 Canonical site: https://chroniclex.vercel.app
-Last product-content update: 2026-08-01
+Last product-content update: 2027-01-01
 
-## Public product page
+## Public pages
 
-- [Chronicle X](https://chroniclex.vercel.app): concise overview of the combined anime, manhwa, donghua, and light novel tracker.
+- [Chronicle X](https://chroniclex.vercel.app): overview of the hosted media tracker, automatic manhwa and donghua release tracking, anime and light novel tracking, and the novel reading room.
+- [Download Android App](https://chroniclex.vercel.app/download): official Android APK release information, install guide, and SHA-256 verification details.
 
 ## Supported formats
 
-- Anime: episode progress, seasons, ratings, notes, and watch statuses.
-- Manhwa: chapter progress, reading links, covers, and optional update checks.
-- Donghua: Chinese animation stored as a dedicated type with episode progress.
-- Light novels: chapter progress, reading notes, shelves, and related adaptations.
+- Manhwa: chapter progress (whole and decimal), reading links, covers, ratings, notes, and automatic release checks for supported tracker URLs with Android push and Telegram alerts.
+- Donghua: episode progress, watch links, covers, ratings, notes, and automatic release checks for supported tracker URLs with Android push and Telegram alerts.
+- Anime: manual episode tracking, statuses, ratings, notes, watch links, and covers.
+- Light novels: manual chapter tracking, reading notes, statuses, and a built-in novel reading room for novels published to Chronicle's hosted catalogue by administrators.
 
 ## Product facts
 
-- Supported media types: Anime, Manhwa, Donghua, and Light Novel.
+- Hosted service available on the web and through the official Android app; no self-hosting or server setup is required.
+- Supported media types: Manhwa, Donghua, Anime, and Light Novel.
 - Supported statuses: Planned, Active, On Hold, Dropped, and Completed.
-- Progress supports whole and decimal values.
+- Progress supports whole and decimal values (for example `10.5`).
+- Automatic release checks update detected availability without auto-advancing a user's personal progress.
+- Notifications are delivered through Android push (Firebase Cloud Messaging) and Telegram when configured.
 - Anime and Donghua covers use AniList first, then the MyAnimeList API; Manhwa covers use MangaDex. Custom public cover URLs take precedence.
-- Chronicle can import and export compatible library data as JSON.
+- The built-in novel reading room supports saved passages, favourites, reader appearance controls, focus mode, and chapter-open progress sync with the personal library (without reducing previously recorded progress).
+- Users can organize titles into custom shelves, review dropped titles in Droppedyard, view statistics, and import/export compatible library data as JSON.
 - Personal library routes require an authenticated account.
-- Chronicle is a tracker. It does not stream anime or host comic, donghua, or novel content.
+- Chronicle does not stream anime or donghua or host comic/manhwa chapters. Its separate novel reading room serves administrator-published catalogue novels.
 
-## Source
+## Licensing and updates
 
-- [Open-source repository](https://github.com/VortexDevX/Chronicle)
+- [Releases and issue tracker](https://github.com/VortexDevX/Chronicle/releases)
+- License: Proprietary (`UNLICENSED`) — Copyright © 2026–2027 VortexDevX. All rights reserved for Chronicle's original source code. Third-party dependencies, assets, and content remain under their respective licenses.
 - Creator: [VortexDevX](https://github.com/VortexDevX)

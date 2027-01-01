@@ -28,7 +28,7 @@
 
 ## Android
 
-- `android-app/` is intentionally Git-ignored; keep it local unless user explicitly changes this policy.
+- `android-app/` source is tracked in Git; local keystores, `keystore.properties`, `*.jks`/`*.keystore`, `google-services.json`, `local.properties`, Gradle caches, and build artifacts remain ignored.
 - Use Android Studio/JDK 17 runtime, not system Java 25.
 - Normal UI must ship in release; push labs, loops, terminals, tokens, and verbose logs stay debug-only and are removed/gated before handoff.
 - Verify notification permission, persistent auth cookie, device registration, direct test push, and cron-triggered push as separate paths.

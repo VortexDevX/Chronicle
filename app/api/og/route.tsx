@@ -48,7 +48,8 @@ export async function GET(request: Request) {
         <div style={{ width: "64%", display: "flex", flexDirection: "column" }}>
           <span style={{ fontSize: 66, fontWeight: 700, lineHeight: 1.08 }}>{heading}</span>
           <span style={{ fontSize: 24, color: "#62596d", marginTop: 26, lineHeight: 1.45 }}>
-            Anime, manhwa, donghua, and light novels. Your progress, shelves, notes, and updates.
+            Automatic manhwa and donghua release tracking, anime, light novels, and a built-in novel
+            reading room.
           </span>
         </div>
         <div
@@ -76,7 +77,7 @@ export async function GET(request: Request) {
           fontSize: 18,
         }}
       >
-        <span style={{ color: "#735299" }}>Anime & reading tracker</span>
+        <span style={{ color: "#735299" }}>Hosted media &amp; release tracker</span>
         <span style={{ color: "#62596d" }}>chroniclex.vercel.app</span>
       </div>
     </div>,
